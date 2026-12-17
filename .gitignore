@@ -1,0 +1,9 @@
+data/
+*.app/
+.DS_Store
+node_modules/
+/Hideout/
+/Hideout-Windows.zip
+/pictures/
+windows/bin/
+windows/obj/

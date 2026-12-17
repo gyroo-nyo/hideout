@@ -1,0 +1,44 @@
+name: build
+on:
+  push: { branches: [main], tags: ['v*'] }
+  pull_request:
+permissions: { contents: read }
+jobs:
+  test:
+    strategy: { fail-fast: false, matrix: { os: [windows-latest, macos-latest] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: node --test --test-timeout=120000 test.mjs android.test.mjs
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - name: Build Hideout for Windows
+        run: ./windows/build.ps1
+      - name: The scripts for music and mail answer
+        run: |
+          foreach ($s in 'music', 'mail') { $out = powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "Hideout/windows/$s.ps1"; "$s : $out"; if ($LASTEXITCODE -or -not ($out | ConvertFrom-Json)) { exit 1 } }
+      - name: Open the app with made-up data and take pictures
+        run: ./windows/check.ps1
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: pictures, path: pictures, if-no-files-found: ignore }
+      - uses: actions/upload-artifact@v7
+        with: { name: Hideout-Windows, path: Hideout-Windows.zip }
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [test, windows]
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v7
+        with: { name: Hideout-Windows }
+      - run: gh release create "$GITHUB_REF_NAME" Hideout-Windows.zip --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes
+        env: { GH_TOKEN: '${{ github.token }}' }

@@ -1,0 +1,110 @@
+# Hideout
+
+One page for your day: calendar, classes, tasks, habits, gym, projects and notes, in a hand-drawn napkin look. It runs on your own computer, on Windows and on a Mac.
+
+![The Today page, with made-up data](docs/today.png)
+
+## Get it on Windows 10 or 11
+
+1. Download `Hideout-Windows.zip` from [Releases](../../releases/latest).
+2. Right-click the zip, choose **Extract All**, and open the folder.
+3. Double-click **Hideout.exe**.
+
+Windows may say "Windows protected your PC", because the app has no paid signature. If you trust this page, click **More info**, then **Run anyway**. You can also read the code here and build it yourself with `windows/build.ps1`.
+
+Closing the window leaves Hideout next to the clock. Right-click that icon to quit.
+
+## Get it on a Mac
+
+You need macOS 26, [Node 24](https://nodejs.org) and Xcode's command line tools.
+
+```
+git clone https://github.com/gyroo-nyo/hideout.git
+cd hideout
+./build-mac.sh
+open Hideout.app
+```
+
+Without the Mac app, `node server.mjs` and http://127.0.0.1:2027 in a browser work too.
+
+## Set it up
+
+Open **Calendar** and scroll to **Your folders** and **Connected apps**. Everything is off until you connect it.
+
+| | Windows | Mac |
+|---|---|---|
+| Calendar | Private link from Google, Outlook or iCloud | Apple Calendar, or a link |
+| Reminders | Kept in Hideout, shown next to the clock when due | Apple Reminders |
+| Mail | Classic Outlook only. The new Outlook cannot be read | Apple Mail |
+| Music | Spotify, Apple Music and most players | Apple Music, with playlists |
+| College | [Android phone by cable](#college-classes-from-an-android-phone), or type it | iCloudEMS app, read twice a day, or an Android phone |
+| GitHub | With the [GitHub command line app](https://cli.github.com) | The same |
+| LeetCode | Your public name | The same |
+| Notes | Any folder of Markdown notes, for example an Obsidian vault | The same |
+
+## How it connects to your apps
+
+- Every person runs their own Hideout, on their own computer. It talks only to the apps on that same computer.
+- Nothing goes through another person's computer. Your friend's Hideout cannot see your data, and yours cannot see theirs.
+- Everything is off until you press **Connect**. On a Mac, macOS then asks you about each app, and you can say no.
+
+## College classes from an Android phone
+
+Hideout can read your timetable, attendance and holidays from the iCloudEMS app on an Android phone, with a USB cable. This works on Windows, and on a Mac if you choose **Android phone** on the College page. iPhones cannot do this.
+
+**This is new, and it is not tested on a real phone yet.** Please [tell me what happens](../../issues).
+
+Open **College**, press **Set up**, and follow the steps there:
+
+1. Get Google's phone tool: press **Install**. It comes from Google, under [Google's terms](https://developer.android.com/tools/releases/platform-tools). On a Mac this needs [Homebrew](https://brew.sh).
+2. On the phone, open Settings, About phone, and tap "Build number" seven times. Then open Settings, System, Developer options, and turn on "USB debugging". The names differ a little by brand. On Xiaomi, Redmi and POCO, also turn on "USB debugging (Security settings)".
+3. Plug in the cable. The phone asks "Allow USB debugging?". Tap **Allow**.
+4. Open iCloudEMS on the phone and log in. You do this once. Keep the phone unlocked.
+5. Press **Sync now**, and leave the phone alone. The first time can take half an hour.
+
+**Stay safe.** USB debugging gives a connected computer wide control of the phone. Turn it off when you are not syncing, and tap Allow only for your own computer.
+
+**What it does on the phone.** It opens iCloudEMS, reads the text on the screen, and presses only menu buttons, arrows and days. It never types and never logs in. It starts only when you press **Sync now**. What it reads stays on your computer.
+
+**If Install does not work.** Download the tool from [Google's page](https://developer.android.com/tools/releases/platform-tools) and unpack it. Put the folder `platform-tools` in `%LOCALAPPDATA%\Android\Sdk` on Windows, or in `Library/Android/sdk` in your home folder on a Mac. Then press **Sync now**.
+
+**If a sync fails.** The College page says what is missing. Hideout also writes what it saw to `phone-last.json` in its data folder. That file can contain personal details, such as your name and your attendance. Look at it before you share it with anyone.
+
+![The College page, with made-up data](docs/college.png)
+
+**No Android phone?** Type your timetable on the College page, and paste the attendance page from iCloudEMS there. Is a friend already reading iCloudEMS with Hideout? Their College page shows the timetable as text. Copy it into yours.
+
+## Napkin
+
+Ask anything, and Claude, Codex or Gemini explains it from zero, as a moving drawing. Ask for a coding problem, and an example runs through the code line by line.
+
+![A Napkin lesson: a flip-flop drawn with real gates, its timing lines, and the explanation beside it](docs/napkin.png)
+
+- Play it, go step by step, or open it full screen. Some steps ask you to guess first.
+- A simple question gets a short answer, without a drawing.
+- Every topic stays in the list on the left, and you can search it. **New** starts a clean page.
+- **Draw on it** copies the picture to a drawing space, where you can move every part.
+- **Clear page**, **Clear drawing** and **Delete** all have Undo.
+
+It uses their command line apps (`claude`, `codex`, `agy`) and your own account, so install and log in to the one you want first.
+
+## Your data
+
+- It stays on your computer. Hideout has no account, no server of its own and no tracking.
+- On Windows it is in `%LOCALAPPDATA%\Hideout`, on a Mac in the `data` folder. Your notes stay in the folder you choose.
+- The server answers only to your own computer.
+- A calendar link works like a password. Hideout keeps it in your data folder and never shows it again.
+- When you ask for an explanation, your question goes to the service you picked. So do the page or the project files, if you chose to include them. The bar shows which project files were sent.
+
+## For developers
+
+No packages: Node's standard library and plain HTML, CSS and JavaScript. [How it works](docs/HOW-IT-WORKS.md) has the details.
+
+```
+node --test test.mjs android.test.mjs   # all tests, with made-up data and fake programs
+node demo.mjs ~/hideout-demo  # makes a demo data set and prints how to start it
+```
+
+## Licence
+
+[MIT](LICENSE). Fonts and the drawing board are by other people: [THIRD-PARTY.md](THIRD-PARTY.md).

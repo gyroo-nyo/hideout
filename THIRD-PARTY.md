@@ -1,0 +1,17 @@
+# Work by other people in Hideout
+
+| What | Where | Licence |
+|---|---|---|
+| [Excalidraw](https://github.com/excalidraw/excalidraw) 0.18.1, with React | `public/vendor/excalidraw` | MIT, in that folder. Everything bundled with it is in `LICENSES.txt` there |
+| [Shantell Sans](https://github.com/arrowtype/shantell-sans) | `public/fonts` | SIL Open Font License, `OFL-shantellsans.txt` |
+| [Gochi Hand](https://fonts.google.com/specimen/Gochi+Hand) | `public/fonts` | SIL Open Font License, `OFL-gochihand.txt` |
+| Assistant, Cascadia Code, Nunito, Virgil | `public/vendor/excalidraw/fonts` | SIL Open Font License, `OFL-*.txt` there |
+| Comic Shanns | `public/vendor/excalidraw/fonts` | MIT, `MIT-ComicShanns.txt` there |
+| [Node.js](https://github.com/nodejs/node) | only in the Windows download | MIT and others, `NODE-LICENSE.txt` |
+| [WebView2](https://www.nuget.org/packages/Microsoft.Web.WebView2) | only in the Windows download | Microsoft's own, on the package page |
+
+Google's [platform-tools](https://developer.android.com/tools/releases/platform-tools) (`adb`) are not included. You install them yourself from Google, under Google's terms, and only if you want to read iCloudEMS from an Android phone.
+
+Excalidraw's handwriting fonts are replaced by Shantell Sans and Gochi Hand.
+
+Hideout is not made by or connected with Apple, Microsoft, Google, GitHub, LeetCode, Obsidian or iCloudEMS.
