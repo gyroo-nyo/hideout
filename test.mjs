@@ -268,7 +268,7 @@ test('missing folders give empty lists and create nothing', async () => {
   assert.deepEqual(r.json, {
     today, tasks: { note: null, today: [], last: [], lastDate: null, daily: [], week: [], apply: [] }, deadlines: [], habits: [], gym: [], events: [], problems: [], roadmap: [],
     log: {}, goals: { water: 8, sleep: 8, protein: 120, dsa: 2, focus: 90, attendance: 75 },
-    apps: { ...Object.fromEntries(['leetcode', 'github', 'mail', 'music', 'reminders', 'icloudems'].map((n) => [n, { on: false }])), focusList: '', leetUser: null }, college: { via: 'mac', classes: [], marks: {}, before: {}, holidays: {}, end: '', days: {}, erp: null, term: null }, board: null, napkins: [],
+    apps: { ...Object.fromEntries(['leetcode', 'github', 'mail', 'music', 'reminders', 'icloudems'].map((n) => [n, { on: false }])), focusList: '', leetUser: null }, college: { via: process.platform === 'win32' ? 'phone' : 'mac', classes: [], marks: {}, before: {}, holidays: {}, end: '', days: {}, erp: null, term: null }, board: null, napkins: [],
     system: WIN ? 'windows' : 'mac', setup: { vault: path.join(s.root, 'vault'), projects: path.join(s.root, 'projects'), leetcode: '', wall: '', done: false }, explainers: r.json.explainers,
     calendar: { status: 'never', updatedAt: null, links: [] }, projects: [], agents: { live: [], recent: [], activity: [] }, notes: [],
   });
