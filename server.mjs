@@ -17,8 +17,8 @@ import { events as calendarEvents } from './ics.mjs';
 const HERE = import.meta.dirname;
 const HOME = os.homedir();
 const env = (name, fallback) => path.resolve(process.env[name] || fallback);
-// On Windows your data lies outside the program folder, so a newer download finds it again.
-const OWN_DATA = WIN ? path.join(process.env.LOCALAPPDATA ?? path.join(HOME, 'AppData', 'Local'), 'Hideout', 'data') : path.join(HERE, 'data');
+// On Windows, and in the Mac app from the dmg, your data lies outside the program, so a newer download finds it again.
+const OWN_DATA = WIN ? path.join(process.env.LOCALAPPDATA ?? path.join(HOME, 'AppData', 'Local'), 'Hideout', 'data') : HERE.includes('.app/Contents/') ? path.join(HOME, 'Library/Application Support/Hideout/data') : path.join(HERE, 'data');
 const DATA = env('DATA', OWN_DATA);
 // What you chose in Settings: { vault, projects, leetcode, wall, models }. A folder named in the environment wins.
 const SETUP = path.join(DATA, 'setup.json');

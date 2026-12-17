@@ -15,7 +15,9 @@ struct Node { let el: AXUIElement; let text: String; let frame: CGRect; let plai
 var pages: [Page] = [], step = "start", opened: NSRunningApplication?
 
 func finish(_ status: String) -> Never {
-    let file = Bundle.main.bundleURL.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("data/college.json")
+    // In the app from the dmg nothing may be written, so its data lies in your Library. server.mjs looks in the same place.
+    let here = Bundle.main.bundleURL.deletingLastPathComponent().deletingLastPathComponent(), packed = [".app/Contents/", "/AppTranslocation/"].contains { here.path.contains($0) }
+    let file = (packed ? URL.applicationSupportDirectory.appending(path: "Hideout") : here).appending(path: "data/college.json")
     opened?.terminate()   // only when this helper opened it
     do { try JSONEncoder().encode(Output(status: status, step: step, updatedAt: ISO8601DateFormatter().string(from: Date()), pages: pages)).write(to: file, options: .atomic); exit(0) }
     catch { NSLog("HideoutReader could not write %@: %@", file.path, error.localizedDescription); exit(1) }

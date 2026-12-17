@@ -61,14 +61,16 @@ final class Model: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WKUID
             do { try startServer() } catch { problem = "Could not start the dashboard: \(error.localizedDescription)"; return }
             var up = false
             for _ in 0..<40 where !up { try? await Task.sleep(for: .milliseconds(150)); up = await answers() }
-            guard up else { problem = "The dashboard server did not start. Check that Node is installed, then run app/build.sh again."; return }
+            guard up else { problem = "The dashboard server did not start. Quit Hideout and open it again. If you built it yourself, check Node and run app/build.sh again."; return }
         }
         if page.url == nil { page.load(URLRequest(url: home)) }
     }
     private func startServer() throws {
         guard server?.isRunning != true else { return }
         let info = Bundle.main.infoDictionary ?? [:]
-        guard let node = info["HideoutNode"] as? String, let folder = info["HideoutFolder"] as? String else { throw CocoaError(.fileNoSuchFile) }
+        // The app from the dmg has Node and the server inside. An app you built yourself knows your folder and your Node.
+        guard let folder = info["HideoutFolder"] as? String ?? Bundle.main.resourceURL?.appending(path: "Hideout").path else { throw CocoaError(.fileNoSuchFile) }
+        let node = info["HideoutNode"] as? String ?? folder + "/node"
         let process = Process()
         process.executableURL = URL(filePath: node)
         process.arguments = ["server.mjs"]

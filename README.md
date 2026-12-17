@@ -16,7 +16,15 @@ Closing the window leaves Hideout next to the clock. Right-click that icon to qu
 
 ## Get it on a Mac
 
-You need macOS 26, [Node 24](https://nodejs.org) and Xcode's command line tools.
+You need macOS 26 or newer and a Mac with Apple silicon (M1 or newer).
+
+1. Download `Hideout-Mac.dmg` from [Releases](../../releases/latest) and open it.
+2. Drag **Hideout** into **Applications**, and open it there.
+3. macOS says it cannot check the app, because it has no paid Apple signature. Press **Done**. If you trust this page, open System Settings, Privacy & Security, scroll down and press **Open Anyway**. You do this once.
+
+macOS may ask the same for the small helpers for Calendar, Reminders and iCloudEMS when you connect them.
+
+Or build it yourself. You need [Node 24](https://nodejs.org) and Xcode's command line tools:
 
 ```
 git clone https://github.com/gyroo-nyo/hideout.git
@@ -91,7 +99,7 @@ It uses their command line apps (`claude`, `codex`, `agy`) and your own account,
 ## Your data
 
 - It stays on your computer. Hideout has no account, no server of its own and no tracking.
-- On Windows it is in `%LOCALAPPDATA%\Hideout`, on a Mac in the `data` folder. Your notes stay in the folder you choose.
+- On Windows it is in `%LOCALAPPDATA%\Hideout`. On a Mac it is in `Library/Application Support/Hideout` in your home folder, or in the `data` folder if you built Hideout yourself. A newer download keeps it. Your notes stay in the folder you choose.
 - The server answers only to your own computer.
 - A calendar link works like a password. Hideout keeps it in your data folder and never shows it again.
 - When you ask for an explanation, your question goes to the service you picked. So do the page or the project files, if you chose to include them. The bar shows which project files were sent.

@@ -32,13 +32,38 @@ jobs:
         with: { name: pictures, path: pictures, if-no-files-found: ignore }
       - uses: actions/upload-artifact@v7
         with: { name: Hideout-Windows, path: Hideout-Windows.zip }
+  mac:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - name: Build Hideout for the Mac
+        run: ./build-dmg.sh
+      - name: Install it from the dmg, open it and take a picture
+        run: |
+          hdiutil attach -quiet -nobrowse -mountpoint /tmp/hideout Hideout-Mac.dmg
+          cp -R /tmp/hideout/Hideout.app /Applications/; hdiutil detach -quiet /tmp/hideout; mv dmg dmg-away
+          open /Applications/Hideout.app
+          curl -sf --retry 20 --retry-delay 1 --retry-all-errors -o /dev/null http://127.0.0.1:2027/
+          ps ax -o command | grep "/Applications/Hideout.app/Contents/Resources/Hideout/node" | grep -v grep
+          curl -sf -X POST -H 'Content-Type: application/json' -H 'X-Dark-Hour: 1' -d '{"via":"mac"}' http://127.0.0.1:2027/api/college-via
+          ls "$HOME/Library/Application Support/Hideout/data/setup.json"
+          codesign --verify --strict /Applications/Hideout.app
+          sleep 8; mkdir -p mac-pictures; screencapture -x mac-pictures/mac.png || true
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: mac-pictures, path: mac-pictures, if-no-files-found: ignore }
+      - uses: actions/upload-artifact@v7
+        with: { name: Hideout-Mac, path: Hideout-Mac.dmg }
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [test, windows]
+    needs: [test, windows, mac]
     runs-on: ubuntu-latest
     permissions: { contents: write }
     steps:
       - uses: actions/download-artifact@v7
-        with: { name: Hideout-Windows }
-      - run: gh release create "$GITHUB_REF_NAME" Hideout-Windows.zip --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes
+        with: { pattern: 'Hideout-*', merge-multiple: true }
+      - run: gh release create "$GITHUB_REF_NAME" Hideout-Windows.zip Hideout-Mac.dmg --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes
         env: { GH_TOKEN: '${{ github.token }}' }

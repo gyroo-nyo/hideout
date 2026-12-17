@@ -7,3 +7,5 @@ node_modules/
 /pictures/
 windows/bin/
 windows/obj/
+/dmg/
+/Hideout-Mac.dmg

@@ -30,8 +30,9 @@ func findJoinLink(_ places: [String?]) -> String {
 }
 
 func finish(_ status: String, _ events: [Event]) -> Never {
-    let file = Bundle.main.bundleURL.deletingLastPathComponent().deletingLastPathComponent()
-        .appendingPathComponent("data/calendar.json")
+    // In the app from the dmg nothing may be written, so its data lies in your Library. server.mjs looks in the same place.
+    let here = Bundle.main.bundleURL.deletingLastPathComponent().deletingLastPathComponent(), packed = [".app/Contents/", "/AppTranslocation/"].contains { here.path.contains($0) }
+    let file = (packed ? URL.applicationSupportDirectory.appending(path: "Hideout") : here).appending(path: "data/calendar.json")
     do {
         try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
         let output = Output(status: status, updatedAt: iso.string(from: Date()), events: events)

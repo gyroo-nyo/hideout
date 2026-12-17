@@ -1,8 +1,10 @@
 #!/bin/bash
 # Builds Hideout.app in the project folder. Run it again after moving this folder or updating Node.
+# build-dmg.sh sets PACK to another folder: that app gets its Node and server inside, so it has no paths.
 set -euo pipefail
 cd "$(dirname "$0")"
-folder="$(cd .. && pwd)"; node="$(command -v node)"; app="$folder/Hideout.app/Contents"
+folder="$(cd .. && pwd)"; node="$(command -v node)"; out="${PACK:-$folder}"; app="$out/Hideout.app/Contents"
+[ -n "${PACK:-}" ] && paths="" || paths="<key>HideoutNode</key><string>$node</string><key>HideoutFolder</key><string>$folder</string>"
 mkdir -p "$app/MacOS" "$app/Resources"
 cp Hideout.icns "$app/Resources/"
 cat > "$app/Info.plist" <<P
@@ -21,10 +23,9 @@ cat > "$app/Info.plist" <<P
 <key>NSHighResolutionCapable</key><true/>
 <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
 <key>NSAppleEventsUsageDescription</key><string>Hideout shows unread mail and the song playing, and can play, pause and skip. Nothing leaves this Mac.</string>
-<key>HideoutNode</key><string>$node</string>
-<key>HideoutFolder</key><string>$folder</string>
+$paths
 </dict></plist>
 P
 xcrun --sdk macosx swiftc -parse-as-library -swift-version 5 -O -target "$(uname -m)-apple-macos26.0" Hideout.swift -o "$app/MacOS/Hideout"
-codesign --force --sign - "$folder/Hideout.app"
-echo "Built $folder/Hideout.app"
+codesign --force --sign - "$out/Hideout.app"
+echo "Built $out/Hideout.app"

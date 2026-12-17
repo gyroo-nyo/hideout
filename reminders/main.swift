@@ -11,7 +11,9 @@ iso.timeZone = .current
 let cal = Calendar.current
 
 func finish(_ status: String, _ items: [Item]) -> Never {
-    let file = Bundle.main.bundleURL.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("data/reminders.json")
+    // In the app from the dmg nothing may be written, so its data lies in your Library. server.mjs looks in the same place.
+    let here = Bundle.main.bundleURL.deletingLastPathComponent().deletingLastPathComponent(), packed = [".app/Contents/", "/AppTranslocation/"].contains { here.path.contains($0) }
+    let file = (packed ? URL.applicationSupportDirectory.appending(path: "Hideout") : here).appending(path: "data/reminders.json")
     do {
         try JSONEncoder().encode(Output(status: status, updatedAt: iso.string(from: Date()), items: items)).write(to: file, options: .atomic)
         exit(0)
