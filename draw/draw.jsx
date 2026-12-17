@@ -58,6 +58,25 @@ function takeOut(api, id) {
   const own = shape.groupIds.slice(1);
   api.updateScene({ elements: els.filter((e) => e !== old).map((e) => (e.id === id || e.containerId === id ? changed(e, { groupIds: own }) : e)), appState: { selectedElementIds: {}, selectedGroupIds: {} }, captureUpdate: CaptureUpdateAction.IMMEDIATELY });
 }
+// In a dark look the whole board is turned to its opposite, and Excalidraw turns pictures back with a canvas filter. Safari's engine has no such filter, so there it is worked out pixel by pixel.
+if (!('filter' in CanvasRenderingContext2D.prototype)) {
+  const plain = CanvasRenderingContext2D.prototype.drawImage, turned = new WeakMap(), range = (v) => (v < 0 ? 0 : v > 255 ? 255 : v);
+  const turn = (img) => {
+    const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, c = Object.assign(document.createElement('canvas'), { width: w, height: h }), g = c.getContext('2d', { willReadFrequently: true });
+    plain.call(g, img, 0, 0, w, h); const px = g.getImageData(0, 0, w, h), d = px.data;
+    // invert(100%), hue-rotate(180deg), saturate(1.25), as the CSS filter standard defines them
+    for (let i = 0; i < d.length; i += 4) {
+      const r = 255 - d[i], k = 255 - d[i + 1], b = 255 - d[i + 2];
+      const R = range(-.574 * r + 1.43 * k + .144 * b), G = range(.426 * r + .43 * k + .144 * b), B = range(.426 * r + 1.43 * k - .856 * b), grey = -.25 * (.213 * R + .715 * G + .072 * B);
+      d[i] = 1.25 * R + grey; d[i + 1] = 1.25 * G + grey; d[i + 2] = 1.25 * B + grey;
+    }
+    g.putImageData(px, 0, 0); return c;
+  };
+  CanvasRenderingContext2D.prototype.drawImage = function (img, ...at) {
+    if (this.filter?.startsWith('invert(100%)') && (img.naturalWidth || img.width)) { if (!turned.has(img)) turned.set(img, turn(img)); img = turned.get(img); }
+    return plain.call(this, img, ...at);
+  };
+}
 // Excalidraw has no way to add a line to its right-click menu, so ours goes on top of it when it opens.
 function pictureMenu(el, getApi, say) {
   let at = null;
@@ -69,7 +88,8 @@ function pictureMenu(el, getApi, say) {
     menu.dataset.own = ''; const els = api.getSceneElements(), shape = shapeAt(els, viewportCoordsToSceneCoords(at, api.getAppState())); if (!shape) return;
     const has = !!pictureIn(els, shape), hr = document.createElement('hr'); hr.className = 'context-menu-item-separator';
     menu.prepend(line(has ? 'Change the picture' : 'Put a picture in it', () => {
-      const pick = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*' });
+      // It must be in the page: Safari's engine forgets a loose one while you are still choosing.
+      el.querySelector('input[data-pick]')?.remove(); const pick = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*', hidden: true }); pick.dataset.pick = ''; el.append(pick);
       pick.onchange = () => pick.files[0] && fill(api, shape.id, pick.files[0]).then(back).catch(() => say('I cannot open that picture. Try a PNG or JPG.')); pick.click();
     }), ...(has ? [line('Take the picture out', () => { takeOut(api, shape.id); back(); })] : []), hr);
   });

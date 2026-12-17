@@ -592,7 +592,8 @@ async function refresh(force) {
 const ACT = {
   arrange() { arranging = !arranging; undo = []; draw(); if (!arranging) scrollTo(0, 0); $(arranging ? '.palette .go' : '[data-do=arrange]')?.focus({ preventScroll: true }); },
   'tile-on': d => put({ id: d.id }),
-  'tile-own'(d) { if (d.t !== 'picture') return put({ id: newId(d.t), kind: d.t, ...(d.t === 'sticky' && { text: '' }) }); const i = document.createElement('input'); i.type = 'file'; i.multiple = true; i.accept = 'image/png,image/jpeg,image/gif,image/webp,image/heic,image/avif'; i.onchange = () => run(() => addPictures(i.files), 'pictures'); i.click(); },
+  'tile-own'(d) { if (d.t !== 'picture') return put({ id: newId(d.t), kind: d.t, ...(d.t === 'sticky' && { text: '' }) }); const i = document.createElement('input'); i.type = 'file'; i.multiple = true; i.accept = 'image/png,image/jpeg,image/gif,image/webp,image/heic,image/avif'; i.hidden = true; document.body.append(i);   // Safari's engine forgets a loose one while you are still choosing
+    i.onchange = () => { i.remove(); run(() => addPictures(i.files), 'pictures'); }; i.oncancel = () => i.remove(); i.click(); },
   'tile-off': d => { const t = tiles().find(x => x.id === d.id); toast(`${nameOf(t)} is off the board. Undo brings it back.`); return lay(slide(tiles().filter(x => x.id !== d.id))); },
   'tile-whole': d => lay(tiles().map(t => t.id === d.id ? { ...t, whole: !t.whole } : t)),
   'tile-undo'() { if (undo.length) return lay(undo.pop(), { silent: true }); },
