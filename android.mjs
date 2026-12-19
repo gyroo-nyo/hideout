@@ -214,14 +214,20 @@ export async function readPhone(steps, { adb, log }) {
 
   // ---- the steps ----
   const low = (p, n) => midY(n) > p.root.b - 130 * k;
-  // The first of the tabs at the bottom. A row of fewer than three is no row of tabs.
-  const homeTab = (p) => {
-    const row = p.nodes.filter((n) => n.click && low(p, n) && wide(n) < wide(p.root) * 0.45 && tall(n) > 16 * k && tall(n) < 110 * k).sort((a, b) => midX(a) - midX(b)), first = row[0];
-    return first && midX(first) < p.root.x + wide(p.root) * 0.3 && new Set(row.filter((n) => Math.abs(midY(n) - midY(first)) < 12 * k).map((n) => Math.round(midX(n) / k / 12))).size > 2 ? first : null;
-  };
   const isLabel = (n, label) => n.t.replace(/^[^A-Za-z]+|[^A-Za-z]+$/g, '').replace(/\s+/g, ' ').toLowerCase() === label.toLowerCase();   // an icon can be a letter of its own in front of the word
+  // Home and Notifications can flank a raised QR button. They need not form a single row.
+  const homeTab = (p) => {
+    const row = p.nodes.filter((n) => n.click && low(p, n) && wide(n) < wide(p.root) * 0.45 && tall(n) > 16 * k && tall(n) < 110 * k).sort((a, b) => midX(a) - midX(b));
+    const named = row.find((n) => p.nodes.some((o) => under(o, n) && isLabel(o, 'Home')));
+    if (named) return named;
+    // Older versions expose just an icon. Never guess a different named tab is Home.
+    const first = row[0];
+    if (!first || /[a-z]/i.test(words(p, first)) || midX(first) >= p.root.x + wide(p.root) * 0.3) return null;
+    return new Set(row.filter((n) => Math.abs(midY(n) - midY(first)) < 12 * k).map((n) => Math.round(midX(n) / k / 12))).size > 2 ? first : null;
+  };
   const labelled = (p, label) => p.nodes.filter((n) => isLabel(n, label)).map((n) => ({ n, rank: (button(p, n) ? 0 : 4) + (low(p, n) ? 2 : 0) + (n.t === label ? 0 : 1) })).sort((a, b) => a.rank - b.rank)[0]?.n;
-  const isHome = (p) => p.nodes.some((n) => /^search modules/i.test(n.t)) || ['Timetable', 'Holidays'].every((l) => p.nodes.some((n) => isLabel(n, l) && !low(p, n)));
+  const isHome = (p) => p.nodes.some((n) => /^search\s+modules?\b/i.test(n.t))
+    || ['Attendance', 'Timetable', 'Holidays'].filter((l) => p.nodes.some((n) => isLabel(n, l) && !low(p, n))).length >= 2;
   // The arrow left or right of the month. If none says that it can be tapped: whatever small thing is drawn there.
   const arrow = (p, at, right, lower) => {
     const x = right ? p.root.r - 41 * k : p.root.x + 41 * k, y = midY(at) + lower * k, far = (n) => Math.abs(midX(n) - x) + 2 * Math.abs(midY(n) - y);

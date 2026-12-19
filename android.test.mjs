@@ -40,12 +40,18 @@ function fake() {
   const box = (x, y, w, h, kids = [], more = {}) => ({ x, y, w, h, kids, cls: 'android.view.ViewGroup', ...more });
   const act = (name, x, y, w, h, kids) => box(x, y, w, h, kids, { act: name });
   const bar = act('tab:home', 0, H - 60, W / 5, 56, [text('', W / 10 - 7, H - 50, 20)]), tabs = [bar, ...['Fees', 'Scan QR', 'Holidays', 'Profile'].map((t, i) => act(`bad:${t}`, W / 5 * (i + 1), H - 60, W / 5, 56, [text(t, W / 5 * (i + 1) + 8, H - 30, 64)]))];
+  if (s.raisedQR) {
+    const homeTab = act('tab:home', 23, H - 90, 144, 59, [text('Home', 82, H - 51, 45)]);
+    homeTab.t = ', Home';
+    tabs.splice(0, tabs.length, homeTab, act('bad:notifications', 225, H - 90, 144, 59, [text('Notifications', 245, H - 51, 120)]),
+      act('bad:qr', 171, H - 110, 52, 52, [text('Scan QR', 172, H - 100, 50)]));
+  }
   const list = (name, top, bottom, kids, high) => {
     const max = Math.max(0, high - (bottom - top)), off = Math.min(s.scroll[name] ?? 0, max); s.scroll[name] = off; s.max = max;
     return box(0, top, W, bottom - top, kids.map((n) => move(n, top - (n.stays ? 0 : off))), { cls: 'android.widget.ScrollView', scroll: max > 0, clip: true, name });
   };
   const move = (n, dy) => ({ ...n, y: n.y + dy, kids: n.kids?.map((c) => move(c, dy)) });
-  const cells = { home: () => [
+  const cells = { home: () => s.shortHome ? [act('go:attendance', 20, 120, 140, 60, [text('Attendance', 30, 130, 120)]), act('go:timetable', 190, 120, 140, 60, [text('Timetable', 200, 130, 120)])] : [
       box(16, 60, W - 32, 44, [{ ...text('Search modules here', 30, 72, W - 60), cls: 'android.widget.EditText', focus: true }]),
       ...[['Pay Fees', 'bad:fees'], ['Attendance', 'go:attendance'], ['Timetable', 'go:timetable'], ['Leave Form', 'bad:form'], ['Holidays', 'go:holidays'], ['Profile', 'bad:profile']].map(([t, a], i) => act(a, 16 + (i % 2) * (W / 2 - 8), 140 + (i >> 1) * 90, W / 2 - 24, 80, [text('', 40 + (i % 2) * (W / 2 - 8), 150 + (i >> 1) * 90, 20), text(t, 40 + (i % 2) * (W / 2 - 8), 190 + (i >> 1) * 90, 120)]))],
     unknown: () => [text('Welcome', 30, 200, 200)],
@@ -209,6 +215,12 @@ test('arrows that are only drawn, a calendar without arrows, a new density, an o
 test('a list that runs on too far is found again', async () => {
   const r = await run(['home', 'press:Attendance', 'press:Subject Wise', 'press:Search', 'read:attendance'], { run: [0, 0, 0, 0, 420, 0] });
   assert.equal(r.status, 'ok', `${r.step} ${r.why}`); assert.equal(erpPages(r.pages).problem, ''); assert.equal(r.page('attendance').filter((l) => l.t.startsWith('Week ')).length, 90);
+});
+
+test('a raised QR button between Home and Notifications and a compact module grid', async () => {
+  const r = await run(['home', 'press:Attendance', 'home', 'press:Timetable'], { page: 'result', raisedQR: true, shortHome: true });
+  assert.equal(r.status, 'ok');
+  assert.deepEqual(r.s.taps, ['tab:home', 'go:attendance', 'tab:home', 'go:timetable']);
 });
 
 test('an unfamiliar page is not a login prompt and Home is only tried once', async () => {
