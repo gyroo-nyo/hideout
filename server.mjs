@@ -520,7 +520,8 @@ function mergeTerm(college, far) {
 const PHONE = {
   adb: ['adb', 'Google\'s phone tool is not installed yet.'], none: ['phone', 'I cannot see a phone. Plug it in with a cable that carries data, and turn on USB debugging.'], offline: ['phone', 'The phone does not answer. Pull the cable out and plug it in again.'], unplugged: ['phone', 'The cable came out before I was done. Plug it in and press Sync now.'],
   unauthorized: ['allow', 'Look at the phone and tap Allow, then press Sync now.'], several: ['one', 'More than one phone is connected. Leave only yours.'], locked: ['unlock', 'Unlock the phone, then press Sync now.'], missing: ['app', 'iCloudEMS is not installed on that phone.'],
-  login: ['login', 'iCloudEMS did not show its home page. Open it on the phone, log in, then press Sync now.'], left: ['', 'Another app came to the front on the phone, so I stopped. Press Sync now and leave the phone alone until it is done.'],
+  home: ['home', 'I couldn’t find the iCloudEMS modules. Close any pop-ups, open the Home tab and scroll to the top, then press Sync now.'],
+  login: ['login', 'Log in to iCloudEMS on the phone, then press Sync now.'], left: ['', 'Another app came to the front on the phone, so I stopped. Press Sync now and leave the phone alone until it is done.'],
 };
 async function icloudems() {
   const phone = byPhone();
@@ -537,13 +538,20 @@ async function icloudems() {
     r = await runHelper([...(ask ? ['ask'] : []), ...steps]);
     if (!r || r.updatedAt === last?.updatedAt) refuse(409, 'The iCloudEMS helper did not answer.');
     const read = erpPages(r.pages ?? [], own.erp?.codes);   // whatever was read is kept, even when a later page failed
-    changeState(({ college }) => mergeErp(college, read, r.updatedAt));
+    const hasData = Object.keys(read.subjects).length || Object.keys(read.days).length || read.months.length;
+    if (!phone || hasData) changeState(({ college }) => mergeErp(college, read, r.updatedAt));
     if (r.status === 'ok' && read.problem) { r.problem = read.problem; fs.writeFileSync(COLLEGE, JSON.stringify(r)); }
     if (r.status === 'ok') { for (const more of phone ? [restOfTerm] : [restOfTerm, startOfTerm]) await more().catch((e) => console.error(`Other weeks were not read: ${e.message}`)); fs.writeFileSync(COLLEGE, JSON.stringify(r)); }
   }
   if (r.status === 'denied') throw Object.assign(new Refusal(403, 'Turn on HideoutReader in System Settings, Privacy & Security, Accessibility. Then press Sync now.'), { denied: true });
   if (phone && r.why === 'input') throw Object.assign(new Refusal(409, 'The phone does not let a computer tap. In Developer options, also turn on "USB debugging (Security settings)", then press Sync now.'), { need: 'phone' });
   if (r.status !== 'ok' && phone && PHONE[r.status]) throw Object.assign(new Refusal(409, PHONE[r.status][1]), { need: PHONE[r.status][0] });
+  if (phone && r.status === 'failed') {
+    const message = r.why === 'dump' ? 'Android didn’t return the screen contents. Keep iCloudEMS open and the phone unlocked, then press Sync now.'
+      : r.step === 'read:attendance' ? 'I couldn’t read the full attendance list. I kept your previous numbers. Open iCloudEMS Home and press Sync now to retry.'
+      : '';
+    if (message) throw Object.assign(new Refusal(409, message), { need: 'read' });
+  }
   if (r.status !== 'ok') refuse(409, { login: 'iCloudEMS did not show its home page. Open it, log in, then press Sync now.', missing: 'iCloudEMS is not installed on this computer.', busy: 'You were using iCloudEMS, so I left it alone. Press Sync now when you are done.' }[r.status] ?? `iCloudEMS did not open a page as I expected (${r.step}).`);
   if (r.problem) refuse(409, r.problem);
   return phone && r.phone ? { phone: r.phone } : {};

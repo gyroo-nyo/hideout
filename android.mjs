@@ -41,6 +41,8 @@ function screen(all, k) {
 // How far the page moved between two dumps: the distance at which the lines of both agree. Null when nothing tells.
 function moved(a, b, box) {
   const key = (n) => `${n.t}|${n.x}`, A = Map.groupBy(a, key), B = Map.groupBy(b, key), has = (map, n, y) => map.get(key(n))?.some((o) => Math.abs(o.y - y) < 3);
+  // Identical rows can fill the entire viewport. No unique label is needed to confirm a stationary list.
+  if (a.length === b.length && a.every((n, i) => key(n) === key(b[i]) && Math.abs(n.y - b[i].y) < 3)) return 0;
   let best = null;
   for (const dy of new Set(b.flatMap((n) => (A.get(key(n)) ?? []).map((o) => o.y - n.y)))) {
     if (Math.abs(dy) > tall(box) * 0.9) continue;
@@ -170,7 +172,7 @@ export async function readPhone(steps, { adb, log }) {
     for (let i = 0; down > 0 || !sure; i++) {
       const box = scroller(p), old = whole(p);
       if (!old.length) { down = 0; sure = true; break; }
-      if (i === LIMIT) stop('failed');
+      if (i === LIMIT) stop('failed', 'scroll');
       const next = await scroll(box, -(down > 0 ? Math.min(down, tall(box) / 2) + 16 * k : 48 * k)), by = moved(old, whole(next), box);
       p = next;
       if (by === null) { down = 0; sure = false; } else if (by === 0) { down = 0; sure = true; } else down = Math.max(0, down + by);
@@ -190,9 +192,9 @@ export async function readPhone(steps, { adb, log }) {
       add(inside(p).filter((n) => n.b < box.b - 1), 0);
       let now = whole(p), end = p, lost = 0, part = 0.5;
       for (let i = 0; now.length; i++) {
-        if (i === LIMIT) stop('failed');
+        if (i === LIMIT) stop('failed', 'scroll');
         const next = await scroll(box, lost ? -tall(box) / 4 : tall(box) * part), seen = whole(next), by = moved(now, seen, box);
-        if (by === null) { if (++lost > 3) stop('failed'); part = 0.3; continue; }   // it ran too far, so back a little until both dumps share some lines
+        if (by === null) { if (++lost > 3) stop('failed', 'scroll'); part = 0.3; continue; }   // it ran too far, so back a little until both dumps share some lines
         end = next;
         if (by === 0 && !lost) break;
         off += by; down = Math.max(0, off); lost = 0;
@@ -217,9 +219,9 @@ export async function readPhone(steps, { adb, log }) {
     const row = p.nodes.filter((n) => n.click && low(p, n) && wide(n) < wide(p.root) * 0.45 && tall(n) > 16 * k && tall(n) < 110 * k).sort((a, b) => midX(a) - midX(b)), first = row[0];
     return first && midX(first) < p.root.x + wide(p.root) * 0.3 && new Set(row.filter((n) => Math.abs(midY(n) - midY(first)) < 12 * k).map((n) => Math.round(midX(n) / k / 12))).size > 2 ? first : null;
   };
-  const isLabel = (n, label) => n.t.replace(/^[^A-Za-z]+|[^A-Za-z]+$/g, '') === label;   // an icon can be a letter of its own in front of the word
+  const isLabel = (n, label) => n.t.replace(/^[^A-Za-z]+|[^A-Za-z]+$/g, '').replace(/\s+/g, ' ').toLowerCase() === label.toLowerCase();   // an icon can be a letter of its own in front of the word
   const labelled = (p, label) => p.nodes.filter((n) => isLabel(n, label)).map((n) => ({ n, rank: (button(p, n) ? 0 : 4) + (low(p, n) ? 2 : 0) + (n.t === label ? 0 : 1) })).sort((a, b) => a.rank - b.rank)[0]?.n;
-  const isHome = (p) => p.nodes.some((n) => n.t.startsWith('Search modules')) || ['Timetable', 'Holidays'].every((l) => p.nodes.some((n) => isLabel(n, l) && !low(p, n)));
+  const isHome = (p) => p.nodes.some((n) => /^search modules/i.test(n.t)) || ['Timetable', 'Holidays'].every((l) => p.nodes.some((n) => isLabel(n, l) && !low(p, n)));
   // The arrow left or right of the month. If none says that it can be tapped: whatever small thing is drawn there.
   const arrow = (p, at, right, lower) => {
     const x = right ? p.root.r - 41 * k : p.root.x + 41 * k, y = midY(at) + lower * k, far = (n) => Math.abs(midX(n) - x) + 2 * Math.abs(midY(n) - y);
@@ -232,11 +234,11 @@ export async function readPhone(steps, { adb, log }) {
       down = 0; sure = false;
       for (let i = 0, asks = 0, tapped = false; i < 15; i++) {
         const p = await page(), login = p.nodes.some((n) => n.secret), tab = !login && homeTab(p);
-        if (login && ++asks > 3) break;
+        if (login) { if (++asks > 3) stop('login'); last = null; await wait(700); continue; }
         if (isHome(p) && (tapped || !tab)) return;
-        if (tab) { await tap(p, tab); tapped = true; } else { last = null; await wait(700); }   // a first start may still be loading
+        if (tab && !tapped) { await tap(p, tab); tapped = true; } else { last = null; await wait(700); }   // a first start may still be loading
       }
-      stop('login');
+      stop('home');
     },
     async press(label) {
       if (!BUTTONS.includes(label)) stop('failed');
@@ -284,7 +286,7 @@ export async function readPhone(steps, { adb, log }) {
     },
   };
 
-  let status = 'ok', why, ready = false;
+  let status = 'ok', why, ready = false, missedAttendance;
   try {
     // On Windows adb's own background process keeps the pipes open, so it gets none.
     await new Promise((done) => { const s = spawn(adb[0], [...adb.slice(1), 'start-server'], { stdio: 'ignore', windowsHide: true }), late = setTimeout(() => s.kill(), 15_000); for (const e of ['exit', 'error']) s.on(e, () => { clearTimeout(late); done(); }); });
@@ -305,10 +307,21 @@ export async function readPhone(steps, { adb, log }) {
       await shell('am', 'start', '-a', 'android.intent.action.MAIN', '-c', 'android.intent.category.LAUNCHER', '-f', '0x10200000', '-n', main);
       for (let i = 0; !(await inFront()); i++) { if (i === 15) stop('left'); await wait(500); }
     }
-    for (const s of steps) {
+    for (const [index, s] of steps.entries()) {
       const [what, ...arg] = s.split(':'); step = s;
       if (!Object.hasOwn(does, what)) stop('failed');
-      await does[what](arg.join(':'));
+      try { await does[what](arg.join(':')); }
+      catch (e) {
+        // Only a lost list position is recoverable. The next step must verify Home before doing anything else.
+        if (s !== 'read:attendance' || e.why !== 'scroll' || steps[index + 1] !== 'home') throw e;
+        missedAttendance = screens.slice();
+        last = null;
+      }
+    }
+    if (missedAttendance) {
+      screens.splice(0, screens.length, ...missedAttendance);
+      step = 'read:attendance';
+      stop('failed', 'scroll');
     }
     step = '';
   } catch (e) { status = e.status ?? 'failed'; why = e.status ? e.why : e.message; }

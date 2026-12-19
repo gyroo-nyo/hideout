@@ -48,6 +48,7 @@ function fake() {
   const cells = { home: () => [
       box(16, 60, W - 32, 44, [{ ...text('Search modules here', 30, 72, W - 60), cls: 'android.widget.EditText', focus: true }]),
       ...[['Pay Fees', 'bad:fees'], ['Attendance', 'go:attendance'], ['Timetable', 'go:timetable'], ['Leave Form', 'bad:form'], ['Holidays', 'go:holidays'], ['Profile', 'bad:profile']].map(([t, a], i) => act(a, 16 + (i % 2) * (W / 2 - 8), 140 + (i >> 1) * 90, W / 2 - 24, 80, [text('', 40 + (i % 2) * (W / 2 - 8), 150 + (i >> 1) * 90, 20), text(t, 40 + (i % 2) * (W / 2 - 8), 190 + (i >> 1) * 90, 120)]))],
+    unknown: () => [text('Welcome', 30, 200, 200)],
     login: () => [text('Welcome', 30, 200, 200), { ...box(30, 260, W - 60, 44), cls: 'android.widget.EditText', t: 'secret words', password: true, focus: true }, act('bad:login', 30, 330, W - 60, 44, [text('Log In', 40, 340, 100)])],
     attendance: () => [text('Attendance', 60, 40, 200), act('bad:form', 16, 100, W - 32, 50, [text('Leave Form', 30, 110, 200)]), act('go:subject', 16, 170, W - 32, 50, [text('Subject Wise', 30, 180, 200)])],
     subject: () => [text('Subject Wise Attendance', 60, 40, 250), list('subject', 90, H - 70, [text('Course_Q I 2024-2025 Sem V ▼', 30, 20, W - 60), ...Array.from({ length: 40 }, (_, i) => text(`Choice ${i + 1}`, 30, 60 + i * 30, 200)), act('go:result', 30, 1300, W - 60, 44, [text('Search', 60, 1310, 100)])], 1400)],
@@ -88,7 +89,7 @@ function fake() {
     if (args[2] !== 'exec-out') end('use exec-out', 1);
     if (s.idle-- > 0) end('ERROR: could not get idle state.\ncat: /data/local/tmp/hideout.xml: No such file or directory\n');
     if (s.noFile && !cmd.includes('/dev/tty')) end('UI hierchary dumped to: /data/local/tmp/hideout.xml\ncat: Permission denied\n');
-    const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '>').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/▼/g, '&#x25BC;').replace(/[-]/g, (c) => `&#${c.charCodeAt(0)};`);
+    const esc = (t) => (s.unstable && s.page === 'result' ? t + s.n : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '>').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/▼/g, '&#x25BC;').replace(/[-]/g, (c) => `&#${c.charCodeAt(0)};`);
     const node = (n, clip, pkg = 'com.icloudems.v2') => {
       const l = Math.max(n.x, clip[0]), t = Math.max(n.y, clip[1]), r = Math.min(n.x + n.w, clip[2]), b = Math.min(n.y + n.h, clip[3]); if (r <= l || b <= t) return '';
       const plain = /TextView|EditText/.test(n.cls), a = [`bounds="[${[l, t].map((v) => Math.round(v * k))}][${[r, b].map((v) => Math.round(v * k))}]"`, `class='${n.cls}'`, `clickable="${!!n.act && !n.plain}"`, `focusable="${!!n.focus}"`, `package="${pkg}"`, `password="${!!n.password}"`, `resource-id="${n.id ?? ''}"`, `scrollable="${!!n.scroll}"`, `selected="${n.act === `day:${s.marked ?? s.day}`}"`, `text="${plain ? esc(n.t) : ''}"`, `content-desc="${plain ? '' : esc(n.t ?? '')}"`];
@@ -121,7 +122,7 @@ function fake() {
     const hit = (n, test) => { if (x < n.x || y < n.y || x >= n.x + n.w || y >= n.y + n.h) return null; for (const c of [...(n.kids ?? [])].reverse()) { const h = hit(c, test); if (h) return h; } return test(n) ? n : null; };
     if (args[4] === 'tap') {
       const a = hit(tree(), (n) => n.act)?.act ?? ''; s.taps.push(a); const [what, to] = a.split(':');
-      if (what === 'tab') s.page = 'home'; else if (what === 'go') { s.page = to; if (to === 'holidays') s.look = 'Today Events'; if (to === 'result') s.wait = 1; }
+      if (what === 'tab') s.page = s.ignoreHome ? s.page : 'home'; else if (what === 'go') { s.page = to; if (to === 'holidays') s.look = 'Today Events'; if (to === 'result') s.wait = 1; }
       else if (what === 'week') { if (!s.stuck) { s.monday = plus(s.monday, Number(to)); s.day = 0; } } else if (what === 'day') s.day = Number(to);
       else if (what === 'month') { const d = at(`${s.month}-01`); d.setUTCMonth(d.getUTCMonth() + Number(to)); s.month = d.toISOString().slice(0, 7); } else if (what === 'look') s.look = to;
       else s.wrong.push(a || `nothing at ${Math.round(x)},${Math.round(y)}`);
@@ -208,6 +209,18 @@ test('arrows that are only drawn, a calendar without arrows, a new density, an o
 test('a list that runs on too far is found again', async () => {
   const r = await run(['home', 'press:Attendance', 'press:Subject Wise', 'press:Search', 'read:attendance'], { run: [0, 0, 0, 0, 420, 0] });
   assert.equal(r.status, 'ok', `${r.step} ${r.why}`); assert.equal(erpPages(r.pages).problem, ''); assert.equal(r.page('attendance').filter((l) => l.t.startsWith('Week ')).length, 90);
+});
+
+test('an unfamiliar page is not a login prompt and Home is only tried once', async () => {
+  const r = await run(['home'], { page: 'unknown', ignoreHome: true });
+  assert.equal(r.status, 'home'); assert.deepEqual(r.s.taps, ['tab:home']);
+});
+
+test('an unreadable attendance list does not block the timetable', async () => {
+  const r = await run([...ATTENDANCE, 'home', 'press:Timetable', 'day:0', 'read:2026-12-14'], { unstable: true });
+  assert.deepEqual([r.status, r.step, r.why], ['failed', 'read:attendance', 'scroll']);
+  assert.deepEqual(r.pages.map(p => p.name), ['form', '2026-12-14']);
+  assert.equal(erpPages(r.pages).days['2026-12-14'].length, 4);
 });
 
 test('no phone, no permission, asleep, two phones, a strange serial', async () => {

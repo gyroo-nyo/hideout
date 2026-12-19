@@ -142,11 +142,11 @@ const collegeCard = () => fold('college', 'College timetable', S.college.classes
   <form data-do="term-end"><label>Last day of term, only if you know it better<input name="date" type="date" value="${esc(S.college.end)}"></label><button class="go">Save</button></form>
   <form data-do="attendance"><label style="flex-basis:100%">Or copy the whole attendance page in iCloudEMS and paste it here<textarea name="text" required style="min-height:64px"></textarea></label><button class="go">Read it</button></form>`, !S.college.classes.length && !Object.keys(S.college.before).length);
 // iCloudEMS on an Android phone. Only what the last try proves is ticked: a phone that asks for Allow already has USB debugging on.
-const PHONE_AT = { adb: [1], phone: [2, 3], allow: [3], one: [3], unlock: [4], login: [4], app: [4] };
+const PHONE_AT = { adb: [1], phone: [2, 3], allow: [3], one: [3], unlock: [4], login: [4], home: [4], app: [4], read: [5] };
 let gotTool = false, toolBusy = false, toolError = '';
 const viaPick = () => onWindows() || S.apps.icloudems.busy ? '' : `<fieldset class="via"><legend>Read it from</legend>${[['mac', 'This Mac'], ['phone', 'Android phone']].map(([v, n]) => `<label><input type="radio" name="via" value="${v}" data-do="via" data-t="${v}" ${S.college.via === v ? 'checked' : ''}>${n}</label>`).join('')}</fieldset>`;
 function phoneSteps(a, button) {
-  const need = a.busy ? '' : a.need === 'adb' && gotTool ? 'phone' : a.need, now = a.on && a.busy ? [5] : PHONE_AT[need] ?? [], before = a.on && a.status === 'ok' ? 6 : now[0] < 5 ? now[0] : gotTool ? 2 : 1;
+  const need = a.busy ? '' : a.need === 'adb' && gotTool ? 'phone' : a.need, now = a.on && a.busy ? [5] : PHONE_AT[need] ?? [], before = a.on && a.status === 'ok' ? 6 : now[0] <= 5 ? now[0] : gotTool ? 2 : 1;
   const steps = [
     `<b>Get Google's phone tool</b>${before > 1 ? '' : `<button class="pill ${now[0] === 1 ? 'solid' : ''}" data-do="phone-tool" ${toolBusy ? 'disabled' : ''}>${toolBusy ? 'Installing' : 'Install'}</button>`}<small>${toolBusy ? 'This may take a minute.' : 'It comes from Google, under Google\'s terms.'} <a href="https://developer.android.com/tools/releases/platform-tools" target="_blank" rel="noreferrer">See Google's page</a></small>${toolError ? `<small class="no">${esc(toolError)}</small>` : ''}`,
     `<b>Turn on USB debugging on the phone</b><small>Open Settings, About phone, and tap “Build number” seven times. Then open Settings, System, Developer options, and turn on “USB debugging”.</small><small>The names differ a little by brand. On Xiaomi, Redmi and POCO, also turn on “USB debugging (Security settings)”.</small>`,

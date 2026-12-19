@@ -500,6 +500,7 @@ test('the phone way: it says what is missing, reads only after a click, and the 
   assert.equal((await s.post('/api/college-via', { via: 'phone' })).status, 200); assert.equal((await s.state()).college.via, 'phone');
   await s.post('/api/app', { name: 'icloudems', on: true }); assert.deepEqual([(await done()).apps.icloudems.need], ['phone']);
   assert.equal((await sync('ABC123 unauthorized usb:1\n')).need, 'allow'); assert.equal((await sync('ABC123 device usb:1\nDEF456 device usb:2\n')).need, 'one');
+  assert.equal((await s.state()).college.erp, null);   // a failed connection is not a new sync
   const before = calls(); await s.state(); await s.state(); assert.equal(calls(), before);   // looking at the page never touches the phone
   assert.ok(!/ input /.test(before)); assert.equal((await s.post('/api/college-via', { via: 'mac' })).status, 200); assert.equal((await s.state()).college.via, 'mac');
 });
