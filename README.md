@@ -35,6 +35,30 @@ open Hideout.app
 
 Without the Mac app, `node server.mjs` and http://127.0.0.1:2027 in a browser work too.
 
+## Choose a theme
+
+Open **Appearance** from the left menu or the sparkle on Today. Choose Paper, Night, Auto, Pixel or Glass. Auto uses Night from 7 pm until 6 am.
+
+Glass offers an AI-generated alpine photograph and a local picture picker (up to 25 MB). Removing a picture clears the wallpaper selection. An uploaded copy can remain in Hideout’s local pictures folder.
+
+On Mac, **Wallspace** follows the last MP4 selected in Wallspace if it is available in its local wallpaper cache. Hideout checks once a minute while visible and plays the video on its own loop with no sound. It falls back to Alpine dusk if the file is unavailable. Pause playback in Appearance. Reduce Motion keeps it still.
+
+## Daily dashboard
+
+Press **⌘K** or **Ctrl K** to find projects, notes and agent sessions, capture an idea or add a target. Open **My board** to choose Morning, Build, College, Studio, Evening or Focus. Each layout remembers its own arrangement. Select apps in Workspace to launch them the next time you enter that layout.
+
+Open **Widgets** to preview new widgets, choose a starting size or pin a widget across layouts. Pictures, stickies and countdowns travel with you. Use Edit board to adjust placement and size.
+
+- **Memory** stores decisions and handoffs. **Agents** copies resume commands for indexed Claude and Codex sessions. Run them in their project folders. Enter plan reset times manually.
+- **Studio** finds recent videos and GIFs in your projects. Preview with Quick Look on Mac. Ideas and releases are manual checklists.
+- **Review** combines activity logs and snapshots taken while Today is open. **Money** tracks rupee expenses, a monthly budget and monthly renewals. Enter the original renewal date to handle short months.
+- **Weather** sends your chosen city and its coordinates to [Open-Meteo](https://open-meteo.com/). Disconnect in Weather to stop requests.
+- Layout snapshots, pinned choices, tracker entries, journal snapshots and sketches live in local browser storage. Clearing site data removes them. The current board uses the usual Hideout data folder.
+
+Open **Work** on Today or press **8** outside a text field. Choose a project before starting a shell, Claude, Codex, Gemini or Ollama. Disabled buttons mean Hideout could not locate that command. The computer prompts before each start. Terminal tabs run with your account’s permissions. They survive page switches within Hideout. End a session with × and confirm. Sessions expire after five minutes without a connected client.
+
+In **Work → Recent sessions**, use **Copy resume command**, then paste into Shell in the original project. This uses local Claude and Codex indexes. Open **College → Assignments & exams** to add, edit or complete a deadline. Use **Paste attendance from iCloudEMS** below the timetable to import copied attendance without connecting a phone.
+
 ## Set it up
 
 Open **Calendar** and scroll to **Your folders** and **Connected apps**. Everything is off until you connect it.
@@ -92,6 +116,8 @@ Ask anything, and Claude, Codex or Gemini explains it from zero, as a moving dra
 - A simple question gets a short answer, without a drawing.
 - Every topic stays in the list on the left, and you can search it. **New** starts a clean page.
 - **Draw on it** copies the picture to a drawing space, where you can move every part.
+- Choose **Style** to show or hide the drawing controls. Hideout remembers your choice.
+- Right-click a shape or closed freehand outline and choose **Put a picture in it**. The whole picture fits by default. Right-click again to switch between **Fill the shape with it** and **Show the whole picture**. If an older drawing only has a cropped copy, use **Change the picture** to choose the original again.
 - **Clear page**, **Clear drawing** and **Delete** all have Undo.
 
 It uses their command line apps (`claude`, `codex`, `agy`) and your own account, so install and log in to the one you want first.

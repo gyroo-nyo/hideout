@@ -8,7 +8,9 @@ Remove-Item Hideout/*.pdb, Hideout/*.xml, Hideout/*Wpf.dll -ErrorAction Silently
 $node = Split-Path (Get-Command node.exe).Source
 Copy-Item "$node/node.exe" Hideout
 if (Test-Path "$node/LICENSE") { Copy-Item "$node/LICENSE" Hideout/NODE-LICENSE.txt } else { Invoke-WebRequest "https://raw.githubusercontent.com/nodejs/node/$(node --version)/LICENSE" -OutFile Hideout/NODE-LICENSE.txt }
-Copy-Item server.mjs, system.mjs, starter.mjs, ics.mjs, android.mjs, public, LICENSE, THIRD-PARTY.md Hideout -Recurse
+Copy-Item server.mjs, wallpaper.mjs, daily.mjs, terminal.mjs, system.mjs, starter.mjs, ics.mjs, android.mjs, public, LICENSE, THIRD-PARTY.md Hideout -Recurse
+npm install --prefix Hideout --no-audit --no-fund --no-save node-pty@1.1.0
+if ($LASTEXITCODE) { exit 1 }
 New-Item Hideout/windows -ItemType Directory | Out-Null
 Copy-Item windows/music.ps1, windows/mail.ps1 Hideout/windows
 Compress-Archive Hideout Hideout-Windows.zip

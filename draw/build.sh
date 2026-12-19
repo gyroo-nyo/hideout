@@ -2,7 +2,7 @@
 # Rebuilds public/vendor/excalidraw (Excalidraw 0.18.1, MIT, with React). Only needed to update it. Needs the internet and about 250 MB for a moment.
 set -euo pipefail
 cd "$(dirname "$0")"; out="$(cd .. && pwd)/public/vendor/excalidraw"; tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
-cp draw.jsx "$tmp"; (cd "$tmp" && echo '{"private":true,"type":"module"}' > package.json && npm i --no-audit --no-fund @excalidraw/excalidraw@0.18.1 react@19 react-dom@19 esbuild)
+cp draw.jsx fit.mjs panel.mjs "$tmp"; (cd "$tmp" && echo '{"private":true,"type":"module"}' > package.json && npm i --no-audit --no-fund @excalidraw/excalidraw@0.18.1 react@19 react-dom@19 esbuild)
 cd "$tmp"; src=node_modules/@excalidraw/excalidraw/dist/prod; mkdir own; cp "$out/LICENSE" "$out"/fonts/*.txt own; rm -rf "$out"; mkdir -p "$out/fonts"; mv own/LICENSE "$out"; mv own/*.txt "$out/fonts"   # the package has no licence file of its own
 npx esbuild draw.jsx --bundle --minify --splitting --format=esm --outdir="$out" --define:process.env.NODE_ENV='"production"' --define:process.env.IS_PREACT='"false"' --loader:.woff2=file --conditions=production --legal-comments=none --log-level=error --metafile=meta.json
 # The licence of every package that went into the bundle.

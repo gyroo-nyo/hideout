@@ -1,3 +1,4 @@
+import { extras } from './daily.js';
 // What can lie on the board, where it lies at first, and your own tiles: pictures, sticky notes and countdowns.
 export const DEFAULT = [
   // First what to do, then what fills itself, and what you tap in by hand last.
@@ -7,6 +8,7 @@ export const DEFAULT = [
 ].map(([id, x, y, w, h]) => ({ id, x, y, w, h }));
 // Name, then the size it starts with and the smallest size that still works.
 export const WIDGETS = {
+  ...extras,
   now: ['Right now', 12, 5, 8, 5],
   day: ['Your day', 6, 12, 4, 9], say: ['Tell me your day', 3, 6, 3, 6], rings: ['Day rings', 3, 6, 3, 6], sleep: ['Sleep', 3, 6, 3, 6], due: ['Next deadline', 3, 6, 3, 6],
   dsa: ['DSA', 3, 6, 3, 6], focus: ['Focus', 3, 6, 3, 6], gym: ['Gym', 3, 6, 3, 6], energy: ['Energy', 3, 6, 3, 6], year: ['The year', 12, 2, 5, 2],

@@ -3,8 +3,8 @@
 import SwiftUI
 import WebKit
 
-let screens = ["Today", "Calendar", "College", "Training", "Confidants", "Notes", "Napkin"]
-let pages = [("paper", "Paper"), ("night", "Night Page"), ("auto", "Night After 7 PM")]
+let screens = ["Today", "Calendar", "College", "Training", "Confidants", "Notes", "Napkin", "Work"]
+let pages = [("paper", "Paper"), ("glass", "Glass"), ("night", "Night Page"), ("auto", "Night After 7 PM")]
 let home = URL(string: ProcessInfo.processInfo.environment["HIDEOUT_URL"] ?? "http://127.0.0.1:2027/")!
 
 /// The answer of /api/now: how long you are free, what fits, and what to watch out for.

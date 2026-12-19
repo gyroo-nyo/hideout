@@ -15,3 +15,8 @@ Google's [platform-tools](https://developer.android.com/tools/releases/platform-
 Excalidraw's handwriting fonts are replaced by Shantell Sans and Gochi Hand.
 
 Hideout is not made by or connected with Apple, Microsoft, Google, GitHub, LeetCode, Obsidian or iCloudEMS.
+
+## Interactive terminals
+
+- [xterm.js](https://github.com/xtermjs/xterm.js) 5.6.0-beta.143, MIT. See [license](public/vendor/xterm/LICENSE).
+- [node-pty](https://github.com/microsoft/node-pty) 1.1.0-beta35 for macOS arm64, MIT. See [license](native/mac-pty/LICENSE). The Windows build installs node-pty 1.1.0 including its license.

@@ -1,0 +1,107 @@
+#work header,.work-tools,.work-history,#work #tools,#tabs,#recent>div,.course-head {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#work h1,.work-history h2,.course-head h2 {margin:0 auto 0 0}
+.work-tools {margin:18px 0 12px;justify-content:space-between}
+.work-tools select,#daily-tools form select {border-radius:10px;padding:7px 10px;color:inherit;background:var(--faint);max-width:215px;font:inherit}
+#work button:disabled {opacity:.52}
+.work-console {background:#10141e;border-radius:20px;color:#d7ddea;overflow:hidden;box-shadow:0 12px 36px #070e192b}
+#tabs {background:#ffffff08;padding:0 12px;gap:5px}
+#tabs span {display:flex}
+#tabs button {font:500 13px system-ui;color:#acb4c4;padding:12px 9px}
+#tabs button[aria-pressed=true] {color:#8ceacd;box-shadow:inset 0 -2px}
+#panes {padding:14px}
+#panes>div:not(#welcome) {height:clamp(320px,53vh,920px)}
+#work [hidden] {display:none!important}
+#welcome {padding:65px 12px;text-align:center}
+#welcome b {font:500 40px monospace;color:#8ceacd}
+#welcome h2 {color:inherit;display:block;margin:15px auto}
+#welcome p {color:#b8c3d6;margin:6px auto;font:14px/1.5 system-ui}
+#work-status {min-height:26px;padding-top:4px}
+#work .xterm textarea {min-height:0;padding:0;border:none}
+#work .xterm {text-align:left}
+.course-list .os-row {flex-wrap:wrap}
+.course-list .os-row>div {flex:1;min-width:140px}
+.course-list .os-row small {display:block}
+.course-list .goal {font-size:14px}
+
+#work {--accent:#91ead7}
+#work [data-tool=claude],#work[data-brand=claude] {--accent:#ffae85}
+#work [data-tool=codex],#work[data-brand=codex] {--accent:#a5bfff}
+#work [data-tool=gemini],#work[data-brand=gemini] {--accent:#c6adff}
+#work [data-tool=ollama],#work[data-brand=ollama] {--accent:#f1e4c8}
+#work [data-tool=agy],#work[data-brand=agy] {--accent:#82deff}
+#work .work-tools label {display:flex;align-items:center;gap:10px;font:500 13px system-ui}
+#work #tools {gap:7px}
+#work #tools button,#tabs button:first-child {display:inline-flex;align-items:center;gap:7px}
+#work #tools button {padding:6px 12px 6px 7px;border-radius:17px;font:550 13px system-ui;min-height:44px}
+#tools kbd {font:500 11px system-ui;opacity:.72}
+#work #tools button:focus-visible {outline:2px solid var(--accent);outline-offset:3px}
+#work .agent-icon {display:inline-grid;place-items:center;position:relative;width:32px;height:32px;flex:none;pointer-events:none}
+.agent-icon img {display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 2px 3px #05091844)}
+.agent-icon[data-brand=ollama] img {background:#fff;border-radius:28%;padding:10%;width:84%;height:84%;box-sizing:border-box}
+#work :is(#recent,#tabs) .agent-icon {width:24px;height:24px}
+#work #tabs>span {align-items:center;border-radius:12px;overflow:hidden}
+#work #tabs>span:has([aria-pressed=true]) {background:#ffffff18;box-shadow:inset 0 0 0 1px #ffffff21}
+#work #tabs button[aria-pressed=true] {color:var(--accent);box-shadow:none}
+#tabs:not(:empty) {padding:7px 10px;border-bottom:1px solid #ffffff18}
+#tabs button {padding:6px 9px}
+#panes {padding:18px}
+#work .xterm-viewport {background:transparent!important}
+[data-glass] #work :is(.work-console,.history-glass,.work-tools) {
+  background:linear-gradient(135deg,#ffffff15,transparent 46%),#10152591;
+  -webkit-backdrop-filter:blur(24px) saturate(155%);backdrop-filter:blur(24px) saturate(155%);
+  border:1px solid #ffffff2b;border-radius:24px;
+  box-shadow:inset 0 1px 0 #ffffff26,0 14px 36px #05081726;
+}
+[data-glass] #work .work-console {background:radial-gradient(ellipse at 5% 0%,color-mix(in srgb,var(--accent) 12%,transparent),transparent 56%),#090e1b99}
+[data-glass] #work .work-tools {padding:9px 10px 9px 18px}
+[data-glass] #work .history-glass {padding:18px 22px 6px}
+[data-glass] #work #tools button:is(:focus-visible,:hover):enabled {background:color-mix(in srgb,var(--accent) 19%,transparent)}
+#work .receiving .agent-icon::after {content:'';position:absolute;inset:-2px;border-radius:50%;border:2px solid transparent;border-top-color:var(--accent);border-right-color:var(--accent)}
+@media(prefers-reduced-motion:no-preference){
+  #tools button:enabled:is(:hover,:focus-visible) img,#tabs .receiving img {animation:agent-lift 1.55s ease-in-out infinite}
+  #work [data-brand=claude] {--tilt:9deg}
+  #work [data-brand=codex] {--tilt:-6deg}
+  #work [data-brand=gemini] {--tilt:12deg}
+  #work [data-brand=ollama] {--tilt:-10deg}
+  #work [data-brand=agy] {--tilt:5deg}
+  #work .receiving .agent-icon::after {animation:agent-spin 1s linear infinite}
+}
+@keyframes agent-lift {50%{transform:translateY(-2px) rotate(var(--tilt,0deg)) scale(1.08);filter:drop-shadow(0 2px 5px var(--accent))}}
+@keyframes agent-spin {to{transform:rotate(360deg)}}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){[data-glass] #work :is(.work-console,.history-glass,.work-tools){background:#101521}}
+@media(max-width:800px){#tools kbd{display:none}#work #tools button{flex:auto;justify-content:center}}
+#work {display:grid;grid-template-columns:clamp(190px,22vw,270px) minmax(0,1fr);gap:14px;align-items:start}
+#work .work-rail {padding:14px;border-radius:20px;background:var(--paper);border:1px solid var(--line);max-height:calc(100dvh - 85px);overflow:auto}
+[data-glass] #work .work-rail {background:#111728ac;-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);border-color:#ffffff29}
+#work .work-main {min-width:0}
+#work .work-rail .work-tools {display:grid;background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;padding:0;margin:0 0 24px}
+#work .work-rail select {width:100%;min-width:0}
+#work .work-rail #tools {display:grid;gap:3px}
+#work .work-rail #tools button {justify-content:flex-start;border-radius:10px}
+#work #tools kbd {margin-left:auto}
+#work .work-history h2 {font-size:15px}
+#work #panes>div:not(#welcome) {height:clamp(300px,calc(100dvh - 180px),1200px)}
+@media(max-width:600px){#work {grid-template-columns:minmax(105px,31%) minmax(0,1fr);gap:5px}#work .work-rail {padding:6px}#work .work-tools label {display:grid}#work .work-rail #tools button {font-size:12px;padding:4px}#work #panes {padding:5px}}
+
+#work .session-row {
+  display:grid;
+  grid-template-columns:24px minmax(0,1fr) 16px;
+  gap:9px;
+  align-items:center;
+  width:100%;
+  padding:9px 7px;
+  text-align:left;
+  border-radius:11px;
+  color:inherit;
+  font:13px/1.4 system-ui;
+}
+#work .session-row strong {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:550}
+#work .session-row small {display:block;color:var(--soft);font-size:12px}
+#work .session-row svg {opacity:.65}
+#work .session-row:is(:hover,:focus-visible) {background:var(--faint)}
+#work .session-row:focus-visible {outline:2px solid var(--accent)}
+#work .work-history {margin-bottom:6px}
+@media(min-height:650px) {
+  #work .work-rail {display:flex;flex-direction:column;height:calc(100dvh - 85px)}
+  #work .work-rail #recent {overflow:auto;min-height:90px;scrollbar-width:thin}
+}

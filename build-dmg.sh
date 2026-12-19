@@ -6,7 +6,7 @@ node="$(command -v node)"; rm -rf dmg Hideout-Mac.dmg; mkdir dmg
 PACK="$PWD/dmg" app/build.sh
 in=dmg/Hideout.app/Contents/Resources/Hideout; mkdir -p "$in/apps"
 cp "$node" "$in/node"; cp "$(dirname "$node")/../LICENSE" "$in/NODE-LICENSE.txt"
-cp server.mjs system.mjs starter.mjs ics.mjs android.mjs LICENSE THIRD-PARTY.md "$in"; cp -R public "$in"; cp apps/*.js "$in/apps"
+cp server.mjs wallpaper.mjs daily.mjs terminal.mjs system.mjs starter.mjs ics.mjs android.mjs LICENSE THIRD-PARTY.md "$in"; cp -R public native "$in"; cp apps/*.js "$in/apps"
 for part in calendar reminders college; do "./$part/build.sh"; mkdir "$in/$part"; cp -R "$part"/*.app "$in/$part"; done
 codesign --force --sign - dmg/Hideout.app; codesign --verify --strict dmg/Hideout.app
 ln -s /Applications dmg/Applications

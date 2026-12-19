@@ -1,3 +1,6 @@
+import { workPage } from './work.js';
+import { dailyTools } from './daily.js';
+import { appearance } from './glass.js';
 import { understand } from './understand.js';
 import * as napkin from './napkin.js';
 import { settle as slide, change, handles, moving, COLS } from './layout.js';
@@ -15,7 +18,7 @@ const gap = (a, b) => Math.round((day(b) - day(a)) / 864e5);
 const ago = t => { const n = gap(ymd(new Date(t)), ymd(new Date())); return n <= 0 ? 'today' : n === 1 ? 'yesterday' : `${n} days ago`; };
 const starPath = (R, r, n = 5) => 'M' + Array.from({ length: n * 2 }, (_, i) => { const a = Math.PI * i / n - Math.PI / 2, q = i % 2 ? r : R; return `${(q * Math.cos(a)).toFixed(1)} ${(q * Math.sin(a)).toFixed(1)}`; }).join('L') + 'Z';
 
-const SCREENS = ['Today', 'Calendar', 'College', 'Training', 'Confidants', 'Notes', 'Napkin'];
+const SCREENS = ['Today', 'Calendar', 'College', 'Training', 'Confidants', 'Notes', 'Napkin', 'Work'];
 const STATS = {
   knowledge: ['Oblivious', 'Learned', 'Scholarly', 'Encyclopedic', 'Erudite'],
   guts: ['Milquetoast', 'Bold', 'Staunch', 'Dauntless', 'Lionhearted'],
@@ -61,7 +64,7 @@ async function post(path, body) {
   } finally { writes++; }
 }
 let toastTimer;
-function toast(text) { const t = $('#toast'); t.textContent = text; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 4000); }
+function toast(text) { if ($('#appearance').open) { $('#look-status').textContent = text; return; } const t = $('#toast'); t.textContent = text; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 4000); }
 function replay(el) { el.classList.remove('run'); void el.offsetWidth; el.classList.add('run'); }
 function hud(text) { $('#hud').innerHTML = `<svg viewBox="-50 -50 100 100" aria-hidden="true"><path d="${starPath(46, 21)}"/></svg>${esc(text)}`; replay($('#hud')); }
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -133,7 +136,7 @@ const appsCard = () => fold('apps', 'Connected apps', `${working()} on`, `<div c
   <p class="empty">Google Calendar: Settings, your calendar, Secret address in iCal format. Outlook on the web: Settings, Calendar, Shared calendars, Publish a calendar. The link stays in Hideout's own folder.</p>`, working() < 2);
 const placesCard = () => fold('places', 'Your folders', '', `<form data-do="setup" style="margin:0"><label style="flex-basis:100%">Notes, for example your Obsidian vault<input name="vault" required spellcheck="false" autocomplete="off" value="${esc(S.setup.vault)}"></label><label style="flex-basis:100%">Projects<input name="projects" spellcheck="false" autocomplete="off" value="${esc(S.setup.projects)}"></label><label>LeetCode name<input name="leetcode" maxlength="40" spellcheck="false" autocomplete="off" value="${esc(S.setup.leetcode)}"></label><button class="go">Save</button></form>
   <p class="empty">Hideout adds the few notes it needs to that folder. It changes your own notes only when you tick or write something here.</p>
-  <div class="applist"><div><p><b>Glass</b><small>${S.setup.wall ? 'Your picture is behind the page' : 'Choose a picture, and Glass appears in the menu'}</small></p><label class="pill">Choose a picture<input type="file" accept="image/*" data-wall style="position:absolute;width:1px;height:1px;opacity:0"></label>${S.setup.wall ? '<button class="pill" data-do="wall-off">Remove</button>' : ''}</div></div>`, !S.setup.done);
+  <div class="applist"><div><p><b>Appearance</b><small>Theme and Glass background</small></p><button class="pill" data-do="appearance">Customize</button></div></div>`, !S.setup.done);
 const LESSON_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const collegeCard = () => fold('college', 'College timetable', S.college.classes.length ? `${S.college.classes.length} classes a week` : '', `<form data-do="timetable" style="margin:0"><label style="flex-basis:100%">One class on each line. A line like DBMS: 20/25 means you already went to 20 of 25.<textarea name="text" spellcheck="false" placeholder="Mon 9:00-9:50 DBMS, room 204&#10;Mon 10:00-10:50 Networks&#10;DBMS: 20/25">${esc([...S.college.classes.map(c => `${LESSON_DAYS[c.day]} ${c.from}-${c.to} ${c.name}${c.room ? `, ${c.room}` : ''}`), ...Object.entries(S.college.before).map(([n, [a, b]]) => `${n}: ${a}/${b}`)].join('\n'))}</textarea></label><button class="go">Save</button></form>
   <form data-do="term-end"><label>Last day of term, only if you know it better<input name="date" type="date" value="${esc(S.college.end)}"></label><button class="go">Save</button></form>
@@ -203,19 +206,20 @@ function collegeBox(at, right) {
 const signs = () => { const m = S.apps.mail, g = S.apps.github, n = m.on && m.unread; return `<nav class="signs" aria-label="Apps">
   ${m.on && m.status === 'ok' ? `<span class="peek"><button data-do="launch" data-n="Mail">${icon('mail')}${m.open === false ? 'Mail' : n ? `<b>${n > 99 ? '99+' : n}</b> unread` : 'No new mail'}</button>${m.list?.length ? `<div class="card">${m.list.map(x => `<p><b>${esc(x.from)}</b>${esc(x.subject)}</p>`).join('')}</div>` : ''}</span>` : ''}
   ${g.on && g.unread ? `<a href="https://github.com/notifications" target="_blank" rel="noreferrer">${icon('bell')}<b>${g.unread >= 50 ? '50+' : g.unread}</b> on GitHub</a>` : ''}${g.on && g.review ? `<a href="https://github.com/pulls/review-requested" target="_blank" rel="noreferrer"><b>${g.review}</b> to review</a>` : ''}
-  <button class="arr" data-do="arrange">Edit board</button><button data-do="launch" data-n="WhatsApp">WhatsApp</button><button data-do="launch" data-n="Telegram">Telegram</button></nav>`; };
+  <button data-do="go" data-s="Work">Work</button><button data-do="go" data-s="College">College</button><button data-os="panel" data-arg="Search" aria-label="Search and capture" title="Search and capture">⌘K</button><button data-os="panel" data-arg="Workspace">${esc(daily.active())}</button><button data-do="appearance" aria-haspopup="dialog" aria-label="Appearance" title="Appearance">${icon('party')}</button><button class="arr" data-do="arrange">Edit board</button></nav>`; };
 // Apple Reminders for one day. Today also shows late ones and ones without a date.
 const dueDay = r => r.due.slice(0, 10);
 const remindersOn = d => !S.apps.reminders.on ? [] : (S.apps.reminders.items || []).filter(r => r.due ? dueDay(r) === d || (d === S.today && !r.done && dueDay(r) < d) : d === S.today).sort((a, b) => a.done - b.done || (a.due || '9').localeCompare(b.due || '9'));
 const reminder = r => `<div class="task ${r.done ? 'done' : ''}"><button class="tick" role="checkbox" aria-checked="${r.done}" aria-label="${esc(r.title)}" data-do="reminder" data-id="${esc(r.id)}">${tickBox}</button><div><p><span>${esc(r.title)}</span><small>${!r.due ? '' : dueDay(r) < S.today ? `late, ${fmt(day(dueDay(r)), { day: 'numeric', month: 'short' })}` : r.timed ? hm(r.due) : ''}</small></p></div></div>`;
 
-const SCENES = { paper: 'Paper', glass: 'Glass', night: 'Night page', auto: 'Night after 7 pm' };
+const SCENES = { paper: 'Paper', pixel: 'Pixel', glass: 'Glass', night: 'Night page', auto: 'Night after 7 pm' };
 let pick = localStorage.scene in SCENES ? localStorage.scene : 'paper';
-const scenes = () => Object.keys(SCENES).filter(k => k !== 'glass' || S?.setup.wall);
+const scenes = () => Object.keys(SCENES);
+const looks = appearance(post);
 
 /* ---------- small drawings ---------- */
 const num = text => `<span class="num">${esc(text)}</span>`;          // numbers in marker
-const ICON = {
+const ICON = { terminal:'M3 5h18v14H3z M7 9l3 3-3 3 M13 15h4',
   up: 'M12 19V5M6 11l6-6 6 6',
   day: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
   say: 'M4 5h16v11H9l-5 4z',
@@ -306,8 +310,8 @@ const VIEWS = {
     for (const [d, name] of off) { const r = runs.at(-1); if (r && r.name === name && ymd(plus(day(r.to), 1)) === d) r.to = d; else runs.push({ from: d, to: d, name }); }
     const short = d => fmt(day(d), { weekday: 'short', day: 'numeric', month: 'short' });
     const lesson = (d, x) => { const m = c.marks[d]?.[x.id], inner = `<time>${x.start.slice(11)}</time><b>${esc(x.title)}</b><small>${esc(x.location)}</small>`; return d > S.today || d <= (c.erp?.to ?? '') ? `<div class="class">${inner}</div>` : `<button class="class ${m ? (m.went ? 'went' : 'left') : ''}" data-do="lesson" data-d="${d}" data-id="${esc(x.id)}" aria-label="${esc(x.title)}, ${short(d)}, ${m ? (m.went ? 'went' : 'missed') : 'not marked'}">${inner}<em>${m ? (m.went ? 'Went' : 'Missed') : 'Mark'}</em></button>`; };
-    return `<div class="stack"><section class="card w-week"><div class="nav"><h2><span>${weekAt === 0 ? 'This week' : `${fmt(monday, { day: 'numeric', month: 'short' })} to ${fmt(plus(monday, 6), { day: 'numeric', month: 'short' })}`}</span></h2><button class="plain" data-do="week" data-n="-1">Previous</button><button class="plain" data-do="week" data-n="0">This week</button><button class="plain" data-do="week" data-n="1">Next</button></div>
-      ${c.classes.length || week.some(d => c.days[d]?.length) ? `<div class="timetable" style="--n:${shown.length}">${shown.map(d => `<div class="col ${d === S.today ? 'now' : ''} ${freeDay(d) ? 'free' : ''}"><h3>${fmt(day(d), { weekday: 'short' })} <b>${day(d).getDate()}</b></h3>${freeDay(d) ? `<p class="off">${esc(freeDay(d))}</p>` : classesOn(d).map(x => lesson(d, x)).join('') || '<p class="empty">No classes</p>'}${c.term && d > c.term.end ? '' : `<button class="goal" data-do="holiday" data-d="${d}" data-t="${c.holidays[d] ? 'on' : 'off'}">${c.holidays[d] ? 'There is college' : classesOn(d).length ? 'No college this day' : ''}</button>`}</div>`).join('')}</div>` : `<p class="empty">${!c.erp ? 'Add your timetable below, and your week is drawn here.' : unread ? 'This week is not read yet. Press Sync now, and Hideout reads every week of the semester.' : week.every(d => c.holidays[d] || !classesOn(d).length) && week.some(d => c.holidays[d]) ? 'Holidays. No college.' : 'No classes in this week.'}</p>${lastClass() && !week.includes(lastClass()) ? `<p><button class="pill" data-do="week" data-d="${lastClass()}">Show the last week with classes</button></p>` : ''}`}${syncRow()}</section>
+    return `<div class="stack"><section class="card course-list" id="coursework">${daily.coursework()}</section><section class="card w-week"><div class="nav"><h2><span>${weekAt === 0 ? 'This week' : `${fmt(monday, { day: 'numeric', month: 'short' })} to ${fmt(plus(monday, 6), { day: 'numeric', month: 'short' })}`}</span></h2><button class="plain" data-do="week" data-n="-1">Previous</button><button class="plain" data-do="week" data-n="0">This week</button><button class="plain" data-do="week" data-n="1">Next</button></div>
+      ${c.classes.length || week.some(d => c.days[d]?.length) ? `<div class="timetable" style="--n:${shown.length}">${shown.map(d => `<div class="col ${d === S.today ? 'now' : ''} ${freeDay(d) ? 'free' : ''}"><h3>${fmt(day(d), { weekday: 'short' })} <b>${day(d).getDate()}</b></h3>${freeDay(d) ? `<p class="off">${esc(freeDay(d))}</p>` : classesOn(d).map(x => lesson(d, x)).join('') || '<p class="empty">No classes</p>'}${c.term && d > c.term.end ? '' : `<button class="goal" data-do="holiday" data-d="${d}" data-t="${c.holidays[d] ? 'on' : 'off'}">${c.holidays[d] ? 'There is college' : classesOn(d).length ? 'No college this day' : ''}</button>`}</div>`).join('')}</div>` : `<p class="empty">${!c.erp ? 'Add your timetable below, and your week is drawn here.' : unread ? 'This week is not read yet. Press Sync now, and Hideout reads every week of the semester.' : week.every(d => c.holidays[d] || !classesOn(d).length) && week.some(d => c.holidays[d]) ? 'Holidays. No college.' : 'No classes in this week.'}</p>${lastClass() && !week.includes(lastClass()) ? `<p><button class="pill" data-do="week" data-d="${lastClass()}">Show the last week with classes</button></p>` : ''}`}${syncRow()}<button class="goal" data-do="college-import">Paste attendance from iCloudEMS</button></section>
       <div class="grid two"><div class="stack"><section class="card"><h2><span>Classes you can skip</span><small><button class="goal" data-do="goal" data-key="attendance" title="Change this goal">Stay at ${S.goals.attendance}%</button></small></h2>
         ${termPlan(rows)}${rows.map(x => `<div class="leave ${(x.held && !x.ok) || x.leave < 0 ? 'low' : ''}"><b class="num">${String(canSkip(x) ?? '–').replace('-', '−')}</b><div><p>${esc(x.name)}</p><small>${leaveText(x)}</small></div><div class="gauge" style="--g:${S.goals.attendance}%"><i style="width:${x.pct ?? 0}%"></i></div><span>${x.held ? `${x.pct}%<small>${x.went} of ${x.held}</small>` : ''}</span></div>`).join('') || '<p class="empty">Your subjects appear here.</p>'}
         ${termDone() ? '' : c.term ? '' : rows.length ? '<p class="empty">Add the last day of term, and I count all classes that are still to come.</p>' : ''}</section>${collegeCard()}</div>
@@ -337,7 +341,7 @@ const VIEWS = {
     const act = S.agents.activity.slice(-30), max = Math.max(1, ...act.map(a => a.messages));
     return `<div class="grid three"><section class="card"><h2><span>Claude, right now</span><small>${S.agents.live.length} open</small></h2><div class="scroll">${S.agents.live.map(member).join('') || '<p class="empty">No sessions are open.</p>'}</div></section><section class="card"><h2><span>Recent Astra chats</span></h2><div class="scroll">${S.agents.recent.slice(0, 8).map(a => `<div class="member"><div><h3>${esc(a.name)}</h3><small>${ago(a.updatedAt)}</small></div></div>`).join('') || '<p class="empty">No chats yet.</p>'}</div></section><section class="card"><h2><span>Your messages to Claude</span></h2>${act.length ? `<div class="bars" role="img" aria-label="Messages to Claude per day, highest ${max}">${act.map(a => `<i style="height:${a.messages / max * 100}%" title="${esc(a.date)}: ${a.messages}"></i>`).join('')}</div><p class="empty">${fmt(day(act[0].date), { day: 'numeric', month: 'short' })} to ${fmt(day(act.at(-1).date), { day: 'numeric', month: 'short' })}. Busiest day: ${max}.</p>` : '<p class="empty">No activity recorded.</p>'}</section></div><div class="cards">${S.projects.map((p, i) => {
       const a = map[p.name], rank = RANKS.filter(n => p.days >= n).length, need = RANKS[rank], hot = p.active && i < 3;
-      return `<article class="card conf ${hot ? 'hot' : ''}"><div class="arc"><span>${ARCANA[a]}</span><span>${a}</span></div><svg class="sig" viewBox="-60 -60 120 120" aria-hidden="true"><path d="${starPath(58, 20 + a % 4 * 8, 4 + a % 9)}"/><path d="${starPath(30, 12 + a % 3 * 5, 3 + a % 6)}"/></svg><h3>${esc(p.name)}</h3><div class="bar" aria-hidden="true"><i style="width:${rank * 10}%"></i></div><p>${rank === 10 ? 'Max rank' : `Rank ${rank}`}</p><p>${p.days} day${p.days === 1 ? '' : 's'} together${need ? `, ${need - p.days} to next rank` : ''}</p><p>Worked on ${p.lastActivity ? ago(p.lastActivity) : 'a while ago'}${p.dirty ? `, ${p.dirty} unsaved file${p.dirty === 1 ? '' : 's'}` : ''}</p><button class="plain" data-do="open" data-path="${esc(p.path)}">Open folder</button></article>`;
+      return `<article class="card conf ${hot ? 'hot' : ''}"><div class="arc"><span>${ARCANA[a]}</span><span>${a}</span></div><svg class="sig" viewBox="-60 -60 120 120" aria-hidden="true"><path d="${starPath(58, 20 + a % 4 * 8, 4 + a % 9)}"/><path d="${starPath(30, 12 + a % 3 * 5, 3 + a % 6)}"/></svg><h3>${esc(p.name)}</h3><div class="bar" aria-hidden="true"><i style="width:${rank * 10}%"></i></div><p>${rank === 10 ? 'Max rank' : `Rank ${rank}`}</p><p>${p.days} day${p.days === 1 ? '' : 's'} together${need ? `, ${need - p.days} to next rank` : ''}</p><p>Worked on ${p.lastActivity ? ago(p.lastActivity) : 'a while ago'}${p.dirty ? `, ${p.dirty} uncommitted change${p.dirty === 1 ? '' : 's'}` : ''}</p><button class="plain" data-do="open" data-path="${esc(p.path)}">Open folder</button></article>`;
     }).join('')}</div>`;
   },
   Notes() {
@@ -386,6 +390,7 @@ function board() {
       ${undone.length ? `<h3>Left from ${S.tasks.lastDate === yesterday ? 'yesterday' : dayName(S.tasks.lastDate)}</h3>${take('last', undone)}` : ''}${remind}${!S.tasks.today.length && left3.length ? `<h3>From this week</h3>${take('week', left3)}` : ''}${over.length ? `<h3>Earlier today</h3>${over.map(slot).join('')}` : ''}`
     : past && picked === S.tasks.lastDate ? `<h3>Targets</h3>${tasks('last', '')}` : remind || (planned || all.length ? '' : '<p class="empty">A free day.</p>');
   return [
+    ...daily.cards(S,t,new Set(tiles().map(t=>t.id))),
     nowBox(now, t),
     box('day', today ? 'Your day' : past ? 'An earlier day' : fmt(day(picked), { weekday: 'long', day: 'numeric', month: 'long' }), `
       <div class="strip">${days(-3, 3).map(d => `<button data-do="pick" data-d="${d}" aria-pressed="${d === picked}" class="${d === S.today ? 'now' : ''}" aria-label="${fmt(day(d), { weekday: 'long', day: 'numeric', month: 'long' })}">${fmt(day(d), { weekday: 'short' })}<b>${day(d).getDate()}</b><i class="${eventsOn(d).length || dueOn(d).length || (d >= S.today && remindersOn(d).some(x => x.due && !x.done)) ? 'has' : ''}"></i></button>`).join('')}</div>
@@ -397,7 +402,7 @@ function board() {
     box('due', due ? esc(due.title) : 'New year', `<div class="big ${due && left <= 3 ? 'near' : ''}">${num(due ? left : total - nth)}<span>${(due ? left : total - nth) === 1 ? 'day' : 'days'}</span></div><p class="empty">${due ? `${open ? 'Closes' : 'Opens'} ${fmt(day(open ? due.end : due.start), { day: 'numeric', month: 'long', year: 'numeric' })}` : `until ${y + 1}`}</p>${later.length ? `<div class="later"><h3>After that</h3>${later.slice(0, 2).map(d => `<p><b>${gap(S.today, d.start <= S.today ? d.end : d.start)}</b> ${esc(d.title)}</p>`).join('')}</div>` : ''}`),
     box('dsa', 'DSA', `<div class="count">${step('dsa', -1, '−', 'One less')}<div class="big">${num(val('dsa'))}<span>solved</span></div>${step('dsa', 1, '+', 'One more')}</div>${revise.length ? `<div class="scroll">${revise.map(p => `<div class="pickrow"><p>${esc(p.name)}</p><span><button class="pill" data-do="review" data-id="${esc(p.id)}" data-t="got" aria-label="Got it: ${esc(p.name)}">Got it</button><button class="pill" data-do="review" data-id="${esc(p.id)}" data-t="again" aria-label="Again tomorrow: ${esc(p.name)}">Again</button></span></div>`).join('')}</div>` : `<p class="empty">${soon ? `Next revision: ${esc(soon.name)}, ${gap(S.today, soon.due) === 1 ? 'tomorrow' : dayName(soon.due)}` : S.apps.leetcode.total ? `${S.apps.leetcode.total} solved on LeetCode. New ones come here by themselves and return for revision.` : 'Name what you solve. It comes back after 1, 3, 7 and 21 days, so you do not forget it.'}</p>`}
       <form data-do="problem-add"><input name="name" list="roadmap" required maxlength="120" autocomplete="off" aria-label="Problem you solved" placeholder="Which one did you solve?"><button class="round solid" aria-label="Add this problem">+</button><datalist id="roadmap">${S.roadmap.filter(n => !named.has(n.toLowerCase())).map(n => `<option value="${esc(n)}">`).join('')}</datalist></form>`, mine(revise.length ? `${revise.length} to revise` : goal('dsa', ''))),
-    box('focus', 'Focus', `<div class="big clock">${num(t ? mmss(leftNow(t)) : String(val('focus', S.today)))}<span>${t ? 'left' : 'min today'}</span></div>${meter('focus', S.today)}${S.apps.music.on && S.apps.music.status === 'ok' ? `<div class="song"><button data-do="music" data-t="back" aria-label="Song before">${icon('back')}</button><button data-do="music" data-t="toggle" aria-label="${S.apps.music.playing ? 'Pause' : 'Play'}">${icon(S.apps.music.playing ? 'pause' : 'play')}</button><button data-do="music" data-t="next" aria-label="Next song">${icon('skip')}</button><p>${S.apps.music.title ? `${esc(S.apps.music.title)}<small>${esc(S.apps.music.artist)}</small>` : S.apps.music.open ? 'Nothing playing' : 'Music is closed'}</p></div>` : `<p class="empty">${t ? esc(t.what || 'Phone away. Take your time.') : 'Pick a length to start the timer.'}</p>`}<div class="steps">${t ? '<button class="pill solid" data-do="timer-stop">Stop and save</button>' : [25, 50, 90].map((n, i) => `<button class="pill ${i ? '' : 'solid'}" data-do="timer" data-n="${n}">${n} min</button>`).join('')}</div>`, past ? 'today' : goal('focus', ' min')),
+    box('focus', 'Focus', `<div class="os-sand ${t?'running':''}" aria-hidden="true"><i></i><i></i></div><div class="big clock">${num(t ? mmss(leftNow(t)) : String(val('focus', S.today)))}<span>${t ? 'left' : 'min today'}</span></div>${meter('focus', S.today)}${S.apps.music.on && S.apps.music.status === 'ok' ? `<div class="song"><button data-do="music" data-t="back" aria-label="Song before">${icon('back')}</button><button data-do="music" data-t="toggle" aria-label="${S.apps.music.playing ? 'Pause' : 'Play'}">${icon(S.apps.music.playing ? 'pause' : 'play')}</button><button data-do="music" data-t="next" aria-label="Next song">${icon('skip')}</button><p>${S.apps.music.title ? `${esc(S.apps.music.title)}<small>${esc(S.apps.music.artist)}</small>` : S.apps.music.open ? 'Nothing playing' : 'Music is closed'}</p></div>` : `<p class="empty">${t ? esc(t.what || 'Phone away. Take your time.') : 'Pick a length to start the timer.'}</p>`}<div class="steps">${t ? '<button class="pill solid" data-do="timer-stop">Stop and save</button>' : [25, 50, 90].map((n, i) => `<button class="pill ${i ? '' : 'solid'}" data-do="timer" data-n="${n}">${n} min</button>`).join('')}</div>`, past ? 'today' : goal('focus', ' min')),
     box('gym', 'Gym', `<div class="word">${gymToday ? (gymToday.type === 'rest' ? 'Rest day' : `${gymToday.type} done`) : `${up} next`}</div><div class="week7">${days(-6, 0).map(d => { const g = S.gym.find(x => x.date === d); return `<div class="${d === at ? 'now' : ''}"><i class="${g ? (g.type === 'rest' ? 'rest' : 'on') : ''}"></i>${fmt(day(d), { weekday: 'narrow' })}</div>`; }).join('')}</div><div class="steps">${['push', 'pull', 'legs', 'rest'].map(g => `<button class="pill ${g === gymToday?.type ? 'solid' : ''}" data-do="gym-tap" data-t="${g}" aria-pressed="${gymToday?.type === g}">${g}</button>`).join('')}</div>`, mine('<button class="goal" data-do="go" data-s="Training">Log lifts</button>')),
     box('energy', 'Energy', `<div class="tiles" aria-hidden="true">${energy.map(d => `<div class="${d === at ? 'now' : ''}">${[5, 4, 3, 2, 1].map(n => `<i class="${val('energy', d) >= n ? 'on' : ''}"></i>`).join('')}</div>`).join('')}</div><p class="empty">${val('energy') ? `${past ? dayName(at) : 'Today'}: ${['', 'empty', 'low', 'okay', 'good', 'full'][val('energy')]}` : past ? `How was your energy on ${dayName(at)}?` : 'How is your energy today?'}</p><div class="steps five">${[1, 2, 3, 4, 5].map(n => `<button class="round ${val('energy') === n ? 'solid' : ''}" data-do="set" data-key="energy" data-n="${n}" aria-label="Energy ${n} of 5" aria-pressed="${val('energy') === n}">${n}</button>`).join('')}</div>`, mine('14 days')),
     ['year', `<section class="card w-year" data-w="year" aria-label="Day ${nth} of ${total}"><b>${y}</b><svg viewBox="0 0 ${total * 4} 34" preserveAspectRatio="none" aria-hidden="true">${Array.from({ length: total }, (_, i) => { const d = ymd(plus(day(`${y}-01-01`), i)), first = d.endsWith('-01'); return `<path class="${d === S.today ? 'now' : d < S.today && active(d) ? 'on' : ''}" d="M${i * 4 + 2} ${d === S.today ? 0 : first ? 6 : 12}V${d === S.today ? 34 : first ? 28 : 22}"/>`; }).join('')}</svg><span>Day ${nth}, ${total - nth} left</span></section>`],
@@ -513,7 +518,21 @@ async function upload(f) {
   const url = await new Promise((yes, no) => { const r = new FileReader(); r.onload = () => yes(r.result); r.onerror = () => no(new Error('The picture could not be read.')); r.readAsDataURL(f); });
   return (await post('/api/picture', { data: url.slice(url.indexOf(',') + 1) })).file;
 }
-document.addEventListener('change', e => { const f = e.target.matches('[data-wall]') && e.target.files[0]; if (f) run(async () => { if (f.size > 25 << 20) throw new Error('That picture is bigger than 25 MB.'); await post('/api/setup', { wall: await upload(f) }); pick = localStorage.scene = 'glass'; await refresh(true); }, 'wall'); });
+document.querySelector('[data-wall]').addEventListener('change', e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  run(async () => {
+    const url = URL.createObjectURL(f);
+    try {
+      if (f.size > 25 << 20) throw new Error('Choose a picture under 25 MB.');
+      const img = new Image(); img.src = url;
+      await img.decode().catch(() => { throw new Error('Cannot open this picture. Try a JPEG or PNG.'); });
+      await post('/api/setup', { wall: await upload(f) });
+      localStorage.wallSource = 'photo'; pick = localStorage.scene = 'glass';
+      await refresh(true);
+    } catch (error) { $('#look-status').textContent = error.message; }
+    finally { URL.revokeObjectURL(url); }
+  }, 'wall');
+});
 async function addPictures(files, at) {
   const good = [...files].filter(f => f.type.startsWith('image/') || /\.(heic|avif)$/i.test(f.name)); if (!good.length) throw new Error('That is not a picture.');
   for (const f of good) {
@@ -524,7 +543,7 @@ async function addPictures(files, at) {
     await put({ id: newId('picture'), kind: 'picture', file, w, h, title: (f.name || '').replace(/\.[^.]+$/, '').replace(/[\u0000-\u001f]/g, ' ').slice(0, 60).trim() || 'Picture' }, at);
   }
 }
-const shelf = () => `<div class="palette" role="toolbar" aria-label="Arrange the board"><p>Drag a tile to move it, or pull its corner to resize it. You can also drop a picture on the board.</p><div class="pieces"><span>Your own</span>${Object.entries(OWN).map(([k, [n]]) => `<button class="pill mine" data-do="tile-own" data-t="${k}">+ ${n}</button>`).join('')}${tiles().filter(t => !t.kind).length < Object.keys(WIDGETS).length ? '<span>Widgets</span>' : ''}${Object.entries(WIDGETS).filter(([id]) => !tiles().some(t => t.id === id)).map(([id, [n]]) => `<button class="pill" data-do="tile-on" data-id="${id}">+ ${n}</button>`).join('')}</div><div class="ends"><button class="goal" data-do="tile-undo" ${undo.length ? '' : 'disabled'}>Undo</button><button class="goal" data-do="tile-reset">Original layout</button><button class="go" data-do="arrange">Done</button></div></div>`;
+const shelf = () => `<div class="palette" role="toolbar" aria-label="Arrange the board"><p>Drag a tile to move it, or pull its corner to resize it. You can also drop a picture on the board.</p><div class="pieces"><button class="pill solid" data-os="panel" data-arg="Gallery">Gallery</button><span>Your own</span>${Object.entries(OWN).map(([k, [n]]) => `<button class="pill mine" data-do="tile-own" data-t="${k}">+ ${n}</button>`).join('')}${tiles().filter(t => !t.kind).length < Object.keys(WIDGETS).length ? '<span>Widgets</span>' : ''}${Object.entries(WIDGETS).filter(([id]) => !tiles().some(t => t.id === id)).map(([id, [n]]) => `<button class="pill" data-do="tile-on" data-id="${id}">+ ${n}</button>`).join('')}</div><div class="ends"><button class="goal" data-do="tile-undo" ${undo.length ? '' : 'disabled'}>Undo</button><button class="goal" data-do="tile-reset">Original layout</button><button class="go" data-do="arrange">Done</button></div></div>`;
 // Sticky notes save themselves a moment after you stop writing.
 let inkTimer;
 async function saveSticky(el) { clearTimeout(inkTimer); if (el.dataset.dirty === undefined) return; const text = el.value; delete el.dataset.dirty; const t = S.board?.find(x => x.id === el.dataset.tile); try { await post('/api/tile', { id: el.dataset.tile, text }); if (t) t.text = text; } catch (e) { el.dataset.dirty = ''; toast(`The sticky note is not saved: ${e.message}`); } }
@@ -540,11 +559,11 @@ function swap(id, html) {                                      // only redraw a 
 const head = (n, h) => `<h1>${n.getMonth() + 1}/${n.getDate()}</h1><em>${fmt(n, { weekday: 'short' })}</em><p>${h === 0 ? 'dark hour' : h < 5 ? 'late night' : h < 8 ? 'early morning' : h < 12 ? 'morning' : h < 17 ? 'afternoon' : h < 20 ? 'evening' : 'night'}</p>${signs()}<time>${hm(n)}</time>`;
 function draw() {
   const n = new Date(), h = n.getHours();
-  if (pick === 'glass' && !S.setup.wall) pick = 'night';
-  if (S.setup.wall) document.documentElement.style.setProperty('--wall', `url(/pictures/${S.setup.wall})`);
+  document.documentElement.toggleAttribute('data-pixel', pick === 'pixel');
+  looks.sync(pick, S.setup.wall, !onWindows());
   document.documentElement.toggleAttribute('data-glass', pick === 'glass');   // glass wears the night inks
-  document.documentElement.dataset.scene = pick === 'night' || pick === 'glass' || (pick === 'auto' && (h < 6 || h > 18)) ? 'night' : 'paper';
-  const bar = SCREENS.map((s, i) => `<button data-do="go" data-s="${s}" ${s === screen ? 'aria-current="page"' : ''}>${icon(['day', 'ring', 'cap', 'gym', 'folder', 'note', 'pen'][i])}${s}<kbd>${i + 1}</kbd></button>`).join('') + `<button class="push" data-do="scene">${icon('party')}${SCENES[pick]}</button><button data-do="sound" aria-pressed="${!quiet}">${icon('say')}Sound ${quiet ? 'off' : 'on'}</button>`, menu = $('#menu'), at = [...menu.children].indexOf(document.activeElement);
+  document.documentElement.dataset.scene = pick === 'night' || pick === 'pixel' || pick === 'glass' || (pick === 'auto' && (h < 6 || h > 18)) ? 'night' : 'paper';
+  const bar = SCREENS.map((s, i) => `<button data-do="go" data-s="${s}" ${s === screen ? 'aria-current="page"' : ''}>${icon(['day', 'ring', 'cap', 'gym', 'folder', 'note', 'pen', 'terminal'][i])}${s}<kbd>${i + 1}</kbd></button>`).join('') + `<button data-os="panel" data-arg="Gallery">${icon('ring')}Widgets</button><button class="push" data-do="appearance" aria-haspopup="dialog" aria-label="Appearance">${icon('party')}Appearance</button><button data-do="sound" aria-pressed="${!quiet}">${icon('say')}Sound ${quiet ? 'off' : 'on'}</button>`, menu = $('#menu'), at = [...menu.children].indexOf(document.activeElement);
   if (cache.menu !== bar) { menu.innerHTML = bar; menu.children[at]?.focus(); cache.menu = bar; }
   if (screen === 'Today') {
     if (moving) return;                                        // nothing changes under your hand
@@ -558,7 +577,9 @@ function draw() {
       handles($('.board'), { get: () => tiles().map(t => ({ ...t })), set: next => { S.board = next; place(); }, done: before => { const now = S.board; S.board = before; lay(now); }, least: room, remove: id => ACT['tile-off']({ id }) });
     }
     $('#stage > header').classList.toggle('arrange', arranging); place();
-    hear();
+    daily.prepareSketch(); daily.tick(); hear();
+  } else if (screen === 'Work') {
+    mountWork($('#stage'), S);
   } else if (screen === 'Napkin') {
     const night = document.documentElement.dataset.scene === 'night';
     if (shown !== 'Napkin') napkin.mount($('#stage'), { post, toast, ago, dark: () => night, projects: () => S.projects.map(p => p.name), explainers: () => S.explainers, done: (seen) => { if (!seen) hud('Napkin ready'); chime([196, 247, 294]); } });
@@ -591,7 +612,7 @@ async function refresh(force) {
 /* ---------- actions ---------- */
 const ACT = {
   arrange() { arranging = !arranging; undo = []; draw(); if (!arranging) scrollTo(0, 0); $(arranging ? '.palette .go' : '[data-do=arrange]')?.focus({ preventScroll: true }); },
-  'tile-on': d => put({ id: d.id }),
+  async 'tile-on'(d) { if (!tiles().some(t=>t.id===d.id)) { await put({id:d.id,...d.size}); daily.poll(); } },
   'tile-own'(d) { if (d.t !== 'picture') return put({ id: newId(d.t), kind: d.t, ...(d.t === 'sticky' && { text: '' }) }); const i = document.createElement('input'); i.type = 'file'; i.multiple = true; i.accept = 'image/png,image/jpeg,image/gif,image/webp,image/heic,image/avif'; i.hidden = true; document.body.append(i);   // Safari's engine forgets a loose one while you are still choosing
     i.onchange = () => { i.remove(); run(() => addPictures(i.files), 'pictures'); }; i.oncancel = () => i.remove(); i.click(); },
   'tile-off': d => { const t = tiles().find(x => x.id === d.id); toast(`${nameOf(t)} is off the board. Undo brings it back.`); return lay(slide(tiles().filter(x => x.id !== d.id))); },
@@ -601,6 +622,13 @@ const ACT = {
   'tile-reset'() { const own = tiles().filter(t => t.kind), start = standard(), end = Math.max(...start.map(t => t.y + t.h)); return lay(own.length ? slide([...start, ...own.map(t => ({ ...t, y: t.y + end }))]) : null); },
   'countdown-edit'(d, b) { const t = S.board.find(x => x.id === d.id), el = b.closest('.card'); el.querySelectorAll(':scope > :not(h2, .grip)').forEach(x => x.remove()); b.remove(); el.insertAdjacentHTML('beforeend', countdownForm(t)); el.querySelector('form').dataset.open = ''; el.querySelector('[name=title]').focus(); },
   go: d => go(d.s),
+  'college-import'() {
+    const fold=$('[data-fold="college"]');fold.open=true;
+    const input=fold.querySelector('form[data-do="attendance"] textarea');input.focus();input.scrollIntoView({block:'center'});
+  },
+  appearance() { looks.show(); },
+  background(d) { localStorage.wallSource = d.source; ACT.scene({ to: 'glass' }); },
+  motion() { looks.toggle(); },
   scene(d) { const all = scenes(); pick = all.includes(d?.to) ? d.to : all[(all.indexOf(pick) + 1) % all.length]; localStorage.scene = pick; draw(); },
   add: d => setLog(d.key, (d.key === 'weight' ? +$('.w-weight .num').textContent : val(d.key)) + +d.n),
   set: d => setLog(d.key, +d.n),
@@ -609,7 +637,7 @@ const ACT = {
   async music(d) { if (d.t === 'toggle') { S.apps.music.playing = !S.apps.music.playing; draw(); } try { await post('/api/music', { action: d.t }); } finally { await refresh(true); } },
   async reminder(d, el) { const on = el.getAttribute('aria-checked') !== 'true'; await mark(el, on, () => post('/api/reminder', { id: d.id, done: on })); },
   async 'link-remove'(d) { await post('/api/calendar-link-remove', { id: d.id }); toast(`${d.name} is removed.`); await refresh(true); },
-  async 'wall-off'() { await post('/api/setup', { wall: '' }); await refresh(true); },
+  async 'wall-off'() { await post('/api/setup', { wall: '' }); if (localStorage.wallSource === 'photo') localStorage.wallSource = 'alpine'; await refresh(true); },
   async 'college-sync'() { gotTool = false; if (!S.apps.icloudems.on) await post('/api/app', { name: 'icloudems', on: true }); await post('/api/college-sync', {}); toast(byPhone() ? 'Looking for your phone.' : 'Reading iCloudEMS. This takes a few minutes.'); await refresh(true); },
   'phone-steps'(d) { localStorage.phoneSteps = d.on === 'on' ? '1' : ''; if (screen === 'College') draw(); else go('College'); },
   async 'phone-tool'() { toolBusy = true; toolError = ''; draw(); try { await post('/api/phone-tool', {}); gotTool = true; toast('Google\'s phone tool is ready.'); } catch (e) { toolError = e.message; } finally { toolBusy = false; await refresh(true); $('[data-do=college-sync]')?.focus({ preventScroll: true }); } },
@@ -690,11 +718,11 @@ document.addEventListener('submit', e => {
 document.addEventListener('input', e => { if (e.target.closest('form[data-do=say]')) hear(); if (e.target.dataset.tile) { e.target.dataset.dirty = ''; clearTimeout(inkTimer); inkTimer = setTimeout(saveSticky, 700, e.target); } });
 document.addEventListener('focusout', e => { if (e.target.dataset?.tile) saveSticky(e.target); });
 // Drop pictures anywhere on the board, or paste one.
-const holdsFiles = e => screen === 'Today' && [...(e.dataTransfer?.types || [])].includes('Files');
+const holdsFiles = e => !daily.open() && !$('#appearance').open && screen === 'Today' && [...(e.dataTransfer?.types || [])].includes('Files');
 document.addEventListener('dragover', e => { if (holdsFiles(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } });
 document.addEventListener('drop', e => { if (!holdsFiles(e)) return; e.preventDefault(); const r = $('.board').getBoundingClientRect(), files = [...e.dataTransfer.files], at = innerWidth > 1240 || arranging ? { x: Math.max(0, Math.min(COLS - 1, Math.floor((e.clientX - r.left) / ((r.width + 18) / COLS)))), y: Math.max(0, Math.floor((e.clientY - r.top) / 42)) } : null; run(() => addPictures(files, at), 'pictures'); });
-document.addEventListener('paste', e => { const files = [...(e.clipboardData?.files || [])]; if (screen === 'Today' && files.length && !e.target.closest('input, textarea')) { e.preventDefault(); run(() => addPictures(files), 'pictures'); } });
-document.addEventListener('keydown', e => { if (arranging && !e.defaultPrevented && !moving) { if (e.key === 'Escape') ACT.arrange(); else if (e.key === 'z' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); run(ACT['tile-undo'], 'undo'); } } });
+document.addEventListener('paste', e => { const files = [...(e.clipboardData?.files || [])]; if (!daily.open() && !$('#appearance').open && screen === 'Today' && files.length && !e.target.closest('input, textarea')) { e.preventDefault(); run(() => addPictures(files), 'pictures'); } });
+document.addEventListener('keydown', e => { if (!daily.open() && !$('#appearance').open && arranging && !e.defaultPrevented && !moving) { if (e.key === 'Escape') ACT.arrange(); else if (e.key === 'z' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); run(ACT['tile-undo'], 'undo'); } } });
 // Another day in the gym form shows what is logged there. Anything already typed is kept.
 document.addEventListener('change', e => {
   const i = e.target;
@@ -706,7 +734,7 @@ document.addEventListener('change', e => {
   if (typed && S.gym.some(g => g.date === gymDay)) toast('That day already has a workout. Saving replaces it.');
 });
 for (const kind of ['pointerdown', 'keydown']) document.addEventListener(kind, () => { touched = Date.now(); });
-document.addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey || screen === 'Napkin' || e.target.closest('input, textarea, select')) return; const s = SCREENS[e.key - 1]; if (s && S) go(s); });
+document.addEventListener('keydown', e => { if (daily.open() || $('#appearance').open || e.metaKey || e.ctrlKey || e.altKey || screen === 'Napkin' || e.target.closest('input, textarea, select')) return; const s = SCREENS[e.key - 1]; if (s && S) go(s); });
 addEventListener('hashchange', () => { const s = SCREENS.find(x => x.toLowerCase() === location.hash.slice(1)); if (s && S) go(s); });
 
 // Sleep dial: redraw while dragging, save once at the end.
@@ -729,6 +757,26 @@ setInterval(() => {
 }, 1000);
 // The menus of the Mac and Windows apps call these.
 window.hideout = { go, begin: (n, t) => ACT.timer({ n, t }), stop: () => run(stopTimer, 'timer'), scene: to => ACT.scene({ to }), sound: () => ACT.sound(), calendar: () => run(() => ACT.calendar(), 'calendar'), refresh: () => refresh(true), arrange() { go('Today'); ACT.arrange(); }, napkin, add() { go('Today'); const i = $('form[data-do=say] input'); if (i) i.focus(); else toast('Put Tell me your day back on the board first.'); } };
+const mountWork = workPage(post);
+const daily = dailyTools({
+  state:()=>S, post, go, tiles, widgets: WIDGETS, notify:toast, plan:planOn, timer,
+  act:(k,d)=>ACT[k](d), refresh:()=>refresh(true),
+  redraw:()=>{
+    if(S && screen==='Today' && !moving) draw();
+    if(screen==='College' && $('#coursework'))$('#coursework').innerHTML=daily.coursework();
+  },
+  async apply(next) {
+    if (moving || laying) throw Error('Finish editing the board first.');
+    const ink=$('[data-dirty]'); if(ink)await saveSticky(ink);
+    if ($('[data-dirty]')) throw Error('Save the sticky note first.');
+    const own = new Map(tiles().filter(x=>x.kind).map(t=>[t.id,t]));
+    const updated = next.map(t=>own.has(t.id)?{...own.get(t.id),x:t.x,y:t.y,w:t.w,h:t.h}:t);
+    laying++;
+    try { await post('/api/board',{tiles:updated}); S.board=updated; undo=[]; arranging=false; }
+    finally { laying--; }
+  }
+});
 await refresh(true);
+daily.poll();
 setInterval(() => { if (!document.hidden && dragging === null) refresh(); }, 20000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });

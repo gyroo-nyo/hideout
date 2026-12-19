@@ -1,4 +1,6 @@
+import { stylePanel } from './panel.mjs';
 // Built into public/vendor/excalidraw/draw.js. See draw/build.sh.
+import { placement } from './fit.mjs';
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { Excalidraw, MainMenu, convertToExcalidrawElements, serializeAsJSON, exportToBlob, viewportCoordsToSceneCoords, CaptureUpdateAction } from '@excalidraw/excalidraw';
@@ -33,24 +35,47 @@ function shapeAt(els, { x, y }) {
 }
 const pictureIn = (els, shape) => els.find((e) => e.type === 'image' && !e.isDeleted && e.customData?.inside && e.groupIds[0] === shape.groupIds[0]);
 const changed = (e, more) => ({ ...e, ...more, version: e.version + 1, versionNonce: Math.floor(Math.random() * 2 ** 31), updated: Date.now() });
-async function cut(file, shape) {
-  const url = URL.createObjectURL(file), img = new Image();
-  try { img.src = url; await img.decode(); } finally { URL.revokeObjectURL(url); }
-  const w = shape.width, h = shape.height, iw = img.naturalWidth || w, ih = img.naturalHeight || h, cover = Math.max(w / iw, h / ih), k = Math.min(1400 / Math.max(w, h), Math.max(2, 1 / cover));
-  const c = Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(w * k)), height: Math.max(1, Math.round(h * k)) }), g = c.getContext('2d');
-  g.scale(c.width / w, c.height / h);
-  const box = shape.type === 'rectangle'; if (!box) g.clip(outline(shape));   // a box keeps its corners round by itself
-  g.drawImage(img, (w - iw * cover) / 2, (h - ih * cover) / 2, iw * cover, ih * cover);
-  const type = box && file.type === 'image/jpeg' ? 'image/jpeg' : 'image/png'; return { dataURL: c.toDataURL(type, .9), mimeType: type };
+async function load(url) { const img = new Image(); img.src = url; await img.decode(); return img; }
+const sheet = (w, h) => { const c = Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(w)), height: Math.max(1, Math.round(h)) }); return [c, c.getContext('2d')]; };
+// The color along the edge of a picture, or nothing when it is see-through there.
+function edge(img) {
+  const [, g] = sheet(24, 24); g.drawImage(img, 0, 0, 24, 24); const d = g.getImageData(0, 0, 24, 24).data, sum = [0, 0, 0, 0]; let n = 0;
+  for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) if (!x || !y || x === 23 || y === 23) { n++; for (let k = 0; k < 4; k++) sum[k] += d[(y * 24 + x) * 4 + k]; }
+  return sum[3] / n > 250 && `rgb(${sum.slice(0, 3).map((v) => Math.round(v / n))})`;
 }
-async function fill(api, id, file) {
-  const shape = api.getSceneElements().find((e) => e.id === id); if (!shape) return;
-  const data = await cut(file, shape), fileId = crypto.randomUUID(), els = api.getSceneElements(), old = pictureIn(els, shape), own = old ? shape.groupIds : [crypto.randomUUID(), ...shape.groupIds], [l, u] = corner(shape);
-  api.addFiles([{ id: fileId, ...data, created: Date.now() }]);
+const data = (c, solid) => { const type = solid ? 'image/jpeg' : 'image/png'; return { dataURL: c.toDataURL(type, .9), mimeType: type }; };
+// The picture is kept once as it came, so it can be fitted in another way later.
+async function keep(file) {
+  const url = URL.createObjectURL(file); let img; try { img = await load(url); } finally { URL.revokeObjectURL(url); }
+  const w = img.naturalWidth || 800, h = img.naturalHeight || 800, k = Math.min(1, 1600 / Math.max(w, h)), [c, g] = sheet(w * k, h * k); g.drawImage(img, 0, 0, c.width, c.height);
+  return data(c, file.type === 'image/jpeg');
+}
+// Either all of the picture is in the shape, on the color of its own edge, or it covers the shape and what is too much is cut off.
+function cut(img, shape, cover) {
+  const w = shape.width, h = shape.height, iw = img.naturalWidth, ih = img.naturalHeight, box = shape.type === 'rectangle', path = outline(shape), wall = edge(img);
+  let mask;
+  if (!cover && (shape.type === 'line' || shape.type === 'freedraw')) {
+    const [, grid] = sheet(256, 256);
+    grid.scale(256 / w, 256 / h); grid.fill(path);
+    mask = grid.getImageData(0, 0, 256, 256);
+  }
+  const dest = placement({ type: shape.type, width: w, height: h, radius: round(Math.min(w, h), shape.roundness) }, iw, ih, cover, mask), s = dest[2] / iw;
+  const k = Math.min(1400 / Math.max(w, h), Math.max(2, 1 / s)), [c, g] = sheet(w * k, h * k); g.scale(c.width / w, c.height / h);
+  if (!box) g.clip(path);   // a box keeps its corners round by itself
+  if (wall) { g.fillStyle = wall; g.fillRect(0, 0, w, h); }
+  g.drawImage(img, ...dest);
+  return data(c, box && wall);
+}
+// With a file: a new picture. Without one: the same picture, fitted in another way.
+async function fill(api, id, file, cover) {
+  const els = api.getSceneElements(), shape = els.find((e) => e.id === id); if (!shape) return;
+  const old = pictureIn(els, shape), how = cover ?? false, original = file ? crypto.randomUUID() : old.customData.original, source = file ? await keep(file) : api.getFiles()[original];
+  const picked = cut(await load(source.dataURL), shape, how), fileId = crypto.randomUUID(), now = Date.now(), own = old ? shape.groupIds : [crypto.randomUUID(), ...shape.groupIds], [l, u] = corner(shape);
+  api.addFiles([{ id: fileId, ...picked, created: now }, ...(file ? [{ id: original, ...source, created: now }] : [])]);
   const [picture] = convertToExcalidrawElements([{ type: 'image', fileId, x: shape.x + l, y: shape.y + u, width: shape.width, height: shape.height }], { regenerateIds: true });
-  Object.assign(picture, { width: shape.width, height: shape.height, angle: shape.angle, groupIds: own, status: 'saved', customData: { inside: true }, roundness: shape.type === 'rectangle' ? shape.roundness : null });
+  Object.assign(picture, { width: shape.width, height: shape.height, angle: shape.angle, groupIds: own, status: 'saved', customData: { inside: true, original, cover: how }, roundness: shape.type === 'rectangle' ? shape.roundness : null });
   // The picture lies right under the outline, so the line and the words stay on top. Both move and grow as one.
-  const next = els.filter((e) => e !== old).flatMap((e) => (e.id === id ? [picture, changed(e, { groupIds: own, backgroundColor: 'transparent' })] : e.containerId === id ? [changed(e, { groupIds: own })] : [e]));
+  const next = api.getSceneElements().filter((e) => e.id !== old?.id).flatMap((e) => (e.id === id ? [picture, changed(e, { groupIds: own, backgroundColor: 'transparent' })] : e.containerId === id ? [changed(e, { groupIds: own })] : [e]));
   api.updateScene({ elements: next, appState: { selectedElementIds: {}, selectedGroupIds: {} }, captureUpdate: CaptureUpdateAction.IMMEDIATELY });
 }
 function takeOut(api, id) {
@@ -86,12 +111,12 @@ function pictureMenu(el, getApi, say) {
   const look = new MutationObserver(() => {
     const menu = el.querySelector('.context-menu:not([data-own])'), api = getApi(); if (!menu || !at || !api) return;
     menu.dataset.own = ''; const els = api.getSceneElements(), shape = shapeAt(els, viewportCoordsToSceneCoords(at, api.getAppState())); if (!shape) return;
-    const has = !!pictureIn(els, shape), hr = document.createElement('hr'); hr.className = 'context-menu-item-separator';
+    const has = pictureIn(els, shape), { original, cover } = has?.customData ?? {}, hr = document.createElement('hr'); hr.className = 'context-menu-item-separator';
     menu.prepend(line(has ? 'Change the picture' : 'Put a picture in it', () => {
       // It must be in the page: Safari's engine forgets a loose one while you are still choosing.
       el.querySelector('input[data-pick]')?.remove(); const pick = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*', hidden: true }); pick.dataset.pick = ''; el.append(pick);
       pick.onchange = () => pick.files[0] && fill(api, shape.id, pick.files[0]).then(back).catch(() => say('I cannot open that picture. Try a PNG or JPG.')); pick.click();
-    }), ...(has ? [line('Take the picture out', () => { takeOut(api, shape.id); back(); })] : []), hr);
+    }), ...(api.getFiles()[original] ? [line(cover ? 'Show the whole picture' : 'Fill the shape with it', () => fill(api, shape.id, null, !cover).then(back).catch(() => say('Could not refit this picture. Try choosing it again.')))] : []), ...(has ? [line('Take the picture out', () => { takeOut(api, shape.id); back(); })] : []), hr);
   });
   el.addEventListener('contextmenu', note, true); look.observe(el, { childList: true, subtree: true });
   return () => { look.disconnect(); el.removeEventListener('contextmenu', note, true); };
@@ -108,7 +133,11 @@ export function mount(el, { scene, dark, onChange, say = () => {} }) {
   let api, version = '', ready;
   const opened = new Promise((ok) => { ready = ok; }), root = createRoot(el);
   const mark = (els) => els.reduce((n, e) => n + e.version, 0) + '/' + els.length;
-  const text = () => serializeAsJSON(api.getSceneElements(), api.getAppState(), api.getFiles(), 'local');
+  // Excalidraw saves only the files it draws, so the pictures as they came are added.
+  const text = () => {
+    const els = api.getSceneElements(), all = api.getFiles(), more = els.map((e) => e.customData?.original).filter((id) => all[id]), json = serializeAsJSON(els, api.getAppState(), all, 'local');
+    if (!more.length) return json; const o = JSON.parse(json); for (const id of more) o.files[id] = all[id]; return JSON.stringify(o);
+  };
   const start = scene?.elements ?? []; version = mark(start);
   // An empty page starts with the pen in your hand.
   const show = (theme) => root.render(
@@ -122,6 +151,7 @@ export function mount(el, { scene, dark, onChange, say = () => {} }) {
     </Excalidraw>);
   show(dark ? 'dark' : 'light');
   const done = pictureMenu(el, () => api, say);
+  const removePanel = stylePanel(el);
   return {
     theme: (d) => show(d ? 'dark' : 'light'),
     // Puts shapes below everything that is there, selects them and moves the view to them.
@@ -138,6 +168,6 @@ export function mount(el, { scene, dark, onChange, say = () => {} }) {
     },
     count: () => api?.getSceneElements().length ?? 0,
     png: () => exportToBlob({ elements: api.getSceneElements(), files: api.getFiles(), appState: { exportBackground: true, viewBackgroundColor: '#fdfcf8' }, mimeType: 'image/png' }),
-    close: () => { done(); root.unmount(); },
+    close: () => { done(); removePanel(); root.unmount(); },
   };
 }

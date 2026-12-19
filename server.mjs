@@ -1,4 +1,7 @@
+import { terminals, installed } from './terminal.mjs';
+import { metrics, weather, exportsIn, sessions } from './daily.mjs';
 // The Hideout server. Node standard library only. How it fits together: docs/HOW-IT-WORKS.md
+import { liveWallpaper, streamMovie } from './wallpaper.mjs';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -896,7 +899,7 @@ async function project(name) {
     git(dir, 'log', '-1', '--format=%cI%n%s'),
     git(dir, 'rev-list', '--count', 'HEAD'),
     git(dir, 'rev-list', '--count', '--since=30.days', 'HEAD'),
-    git(dir, 'status', '--porcelain'),
+    git(dir, 'status', '--porcelain', '--branch'),
     git(dir, 'log', '--format=%cd', '--date=format-local:%Y-%m-%d'),
   ]) : ['', '', '', '', ''];
   const [when, subject] = last.split('\n');
@@ -910,7 +913,8 @@ async function project(name) {
     commits: Number(commits), commits30: Number(commits30), days: days.size,
     active: [...days].some((d) => Date.now() - new Date(`${d}T00:00`) < 7 * 24 * 60 * MINUTE),
     lastActivity: new Date(newest).toISOString(), lastCommit: when ? subject : null,
-    dirty: status ? status.split('\n').length : 0,
+    dirty: status ? status.split('\n').slice(1).length : 0,
+    ...(isRepo && { branch: status.split('\n')[0].replace(/^## /, ''), ahead: Number(status.split('\n')[0].match(/\bahead (\d+)/)?.[1] || 0), todayCommits: dates.split('\n').filter(d => d === localDate()).length }),
   };
 }
 async function scanProjects() {
@@ -1029,7 +1033,31 @@ function moment(value, endOfDay) {
   return Number.isNaN(d.getTime()) ? refuse(400, 'The event needs a valid start and end.') : d;
 }
 
+const terminal = terminals({refuse, directory(p){
+  if(!ownsCalendar() || FAKE_BIN)refuse(403,'Terminal is unavailable in demo mode.');
+  if(p==='')return HOME;
+  if(typeof p!=='string')refuse(400,'Choose a project.');
+  const dir=realInside(PROJECTS,path.resolve(p.replace(/^~(?=[\\/])/,()=>HOME)));
+  if(path.dirname(dir)!==fs.realpathSync(PROJECTS)||!fs.statSync(dir).isDirectory()||/\.app$/i.test(dir))refuse(403,'Choose a project folder.');
+  return dir;
+}});
 const writes = {
+  '/api/terminal': terminal,
+  '/api/device': metrics,
+  '/api/weather': ({ city }) => weather(city),
+  '/api/workspace': ({studio, agents}) => ({
+    ...(studio && { exports: exportsIn(PROJECTS) }),
+    ...(agents && { tools: FAKE_BIN?[]:installed(), sessions: sessions(CLAUDE_HOME, CODEX_HOME) }),
+  }),
+  '/api/reveal': ({id,preview}) => {
+    program('open');
+    const item = exportsIn(PROJECTS).find(x => x.id === id) ?? refuse(404, 'The export moved.');
+    const file = realInside(PROJECTS, path.join(PROJECTS, item.name));
+    if (preview && !WIN && !FAKE_BIN) {
+      execFile('/usr/bin/qlmanage', ['-p', file], () => {});
+    } else show(WIN ? [path.dirname(file)] : ['-R', file]);
+  },
+  '/api/wallspace': liveWallpaper,
   '/api/tick': ({ file, line, raw, done }) => {
     aBoolean(done);
     const full = noteFile(file);
@@ -1173,7 +1201,7 @@ const writes = {
     program('open'); // refused for fake data without fakes
     const target = WIN
       ? { WhatsApp: ['whatsapp:'], Telegram: ['tg:'], Outlook: ['ms-outlook:'] }
-      : { WhatsApp: ['-a', 'WhatsApp'], Telegram: ['-a', 'Telegram'], Mail: ['-a', 'Mail'], Outlook: ['-a', 'Microsoft Outlook'], Music: ['-a', 'Music'], Reminders: ['-a', 'Reminders'], Accounts: ['x-apple.systempreferences:com.apple.Internet-Accounts-Settings.extension'] };
+      : { 'Visual Studio Code': ['-a', 'Visual Studio Code'], Claude: ['-a','Claude'], Codex: ['-a','Codex'], Obsidian: ['-a','Obsidian'], 'DaVinci Resolve': ['-a','DaVinci Resolve'], Calendar: ['-a','Calendar'], WhatsApp: ['-a', 'WhatsApp'], Telegram: ['-a', 'Telegram'], Mail: ['-a', 'Mail'], Outlook: ['-a', 'Microsoft Outlook'], Music: ['-a', 'Music'], Reminders: ['-a', 'Reminders'], Accounts: ['x-apple.systempreferences:com.apple.Internet-Accounts-Settings.extension'] };
     if (WIN && app === 'Mail' && !FAKE_BIN) return void execFile('cmd.exe', ['/d', '/c', 'start', '', 'outlook.exe'], { windowsHide: true }, () => {});   // classic Outlook has no address of its own
     show(Object.hasOwn(target, app) ? target[app] : refuse(400, 'That app is not on the list.'));
   },
@@ -1311,6 +1339,7 @@ async function handle(req, res) {
   const json = (value) => { res.setHeader('Content-Type', MIME['.json']); res.end(JSON.stringify(value)); };
 
   if (req.method === 'POST') {
+    if(url.pathname==='/api/terminal' && req.headers.origin!==`http://${host}`)refuse(403,'Open Work inside Hideout.');
     const action = Object.hasOwn(writes, url.pathname) ? writes[url.pathname] : refuse(404, 'There is no such action.');
     if (req.headers['x-dark-hour'] !== '1') refuse(403, 'The X-Dark-Hour header is missing.');
     if (req.headers.origin !== undefined && req.headers.origin !== `http://${host}`) refuse(403, 'Requests from other sites are not allowed.');
@@ -1318,6 +1347,7 @@ async function handle(req, res) {
     return json({ ok: true, ...await action(await readBody(req, BIG[url.pathname])) });
   }
   if (req.method !== 'GET' && req.method !== 'HEAD') refuse(405, 'Only GET and POST are supported.');
+  if (url.pathname.startsWith('/wallspace/')) return streamMovie(url.pathname, req, res);
   if (url.pathname.startsWith('/api/')) {
     const read = Object.hasOwn(reads, url.pathname) ? reads[url.pathname] : refuse(404, 'There is no such page.');
     return json(await read(url.searchParams));
